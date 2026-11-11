@@ -11,6 +11,7 @@ build = "build.rs"
 workspace = true
 
 [dependencies]
+rusty_alloc-api = { workspace = true }
 texturecraft-engine = { workspace = true }
 texturecraft-ui-egui = { workspace = true }
 # The control channel's token, framing and connection limits (shared with `texturecraft-cli serve`).

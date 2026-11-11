@@ -10,6 +10,7 @@ build = "build.rs"
 workspace = true
 
 [dependencies]
+rusty_alloc-api = { workspace = true }
 texturecraft-automation = { workspace = true }
 texturecraft-engine = { workspace = true }
 serde_json = { workspace = true }
