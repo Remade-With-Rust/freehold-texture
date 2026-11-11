@@ -143,7 +143,7 @@ fn paint_icon(ui: &mut Ui) {
         Some(t) => t,
         None => {
             // Decoded once per size; a PNG that doesn't decode leaves the space empty.
-            let t = image::load_from_memory(png).ok().map(|img| {
+            let t = texturecraft_picture::load(png).ok().map(|img| {
                 let img = img.into_rgba8();
                 let size = [img.width() as usize, img.height() as usize];
                 ui.ctx().load_texture("app_icon", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)

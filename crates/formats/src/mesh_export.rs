@@ -192,7 +192,7 @@ fn png8_options(preset: ExportPreset, normal: NormalFormat) -> ExportOptions {
 }
 
 fn is_black(png: &[u8]) -> bool {
-    image::load_from_memory_with_format(png, image::ImageFormat::Png).map_or(true, |img| img.to_rgb8().iter().all(|v| *v == 0))
+    texturecraft_picture::load_as(png, image::ImageFormat::Png).map_or(true, |img| img.to_rgb8().iter().all(|v| *v == 0))
 }
 
 /// PNG color type 4 (gray + alpha) or 6 (RGBA), from the IHDR chunk.

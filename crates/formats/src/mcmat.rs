@@ -119,9 +119,7 @@ pub fn mesh_map_png(width: u32, components: usize, data: &[f32]) -> Result<Vec<u
         image::ImageBuffer::<image::Rgb<u16>, _>::from_raw(width, height, px).map(image::DynamicImage::ImageRgb16)
     }
     .ok_or_else(|| FormatError::Invalid("mesh map size".into()))?;
-    let mut out = Vec::new();
-    img.write_to(&mut Cursor::new(&mut out), image::ImageFormat::Png).map_err(|e| FormatError::Invalid(e.to_string()))?;
-    Ok(out)
+    texturecraft_picture::ToPng::to_png(&img).map_err(|e| FormatError::Invalid(e.to_string()))
 }
 
 #[cfg(test)]

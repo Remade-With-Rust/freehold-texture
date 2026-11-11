@@ -17,7 +17,8 @@ serde_json = { workspace = true }
 tokio = { workspace = true }
 
 [dev-dependencies]
-image = { workspace = true }
+# image's own PNG codec, to read exports back.
+image = { workspace = true, features = ["png", "webp"] }
 
 [build-dependencies]
 winresource = "0.1"

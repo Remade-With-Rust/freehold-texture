@@ -28,4 +28,5 @@ pollster = "0.4"
 wasm-bindgen-futures = "0.4"
 
 [dev-dependencies]
-image = { workspace = true }
+# image's own PNG codec, to save snapshots.
+image = { workspace = true, features = ["png", "webp"] }

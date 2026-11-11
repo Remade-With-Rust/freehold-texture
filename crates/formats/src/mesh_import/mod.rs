@@ -334,12 +334,11 @@ pub fn import_high_poly_bytes(file_name: &str, bytes: &[u8]) -> Result<HighPolyM
 /// texels to `budget`.
 fn decode_base_color(bytes: &[u8], budget: &mut u64) -> Result<(u32, u32, Vec<[u8; 4]>)> {
     let bad = |e: image::ImageError| FormatError::Malformed { kind: "image", msg: e.to_string() };
-    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(|e| bad(e.into()))?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(crate::MAX_IMAGE_SIZE);
     limits.max_image_height = Some(crate::MAX_IMAGE_SIZE);
-    reader.limits(limits);
-    let img = crate::guard("image", || reader.decode().map_err(bad))?;
+    // PNG, JPEG and WebP through the Remade With Rust codecs; the other formats through `image`.
+    let img = crate::guard("image", || texturecraft_picture::decode(bytes, &limits).map_err(bad))?;
     let img =
         if img.width().max(img.height()) > BASE_COLOR_SIDE { img.resize(BASE_COLOR_SIDE, BASE_COLOR_SIDE, image::imageops::FilterType::Triangle) } else { img };
     let rgba = img.into_rgba8();

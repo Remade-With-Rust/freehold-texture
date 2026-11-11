@@ -23,5 +23,6 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-image = { workspace = true }
+# image's own PNG and WebP codecs, to make test fixtures and read exports back.
+image = { workspace = true, features = ["png", "webp"] }
 zip = { workspace = true }

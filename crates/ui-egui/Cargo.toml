@@ -24,6 +24,7 @@ rayon = { workspace = true }
 log = { workspace = true }
 base64 = "0.22"
 image = { workspace = true }
+texturecraft-picture = { workspace = true }
 zip = { workspace = true }
 
 # The OS UI language for the first run (MIT OR Apache-2.0; the browser asks `navigator.language`).
@@ -57,4 +58,5 @@ eframe = { workspace = true, features = ["x11"] }
 egui_kittest = { version = "0.37", features = ["wgpu", "eframe"] }
 # Fallible setup of the exact GPU device used by rendering regression tests.
 pollster = "0.4"
-image = { workspace = true }
+# image's own PNG codec, to make test fixtures and save snapshots.
+image = { workspace = true, features = ["png", "webp"] }

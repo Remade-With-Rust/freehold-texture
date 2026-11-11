@@ -67,8 +67,7 @@ pub fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
 
 pub(crate) fn encode_png(w: u32, h: u32, rgba: Vec<u8>) -> Option<(u32, u32, Vec<u8>)> {
     let img = image::RgbaImage::from_raw(w, h, rgba)?;
-    let mut png = Vec::new();
-    img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+    let png = texturecraft_picture::ToPng::to_png(&img).ok()?;
     Some((w, h, png))
 }
 

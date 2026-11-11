@@ -879,27 +879,16 @@ fn remap(data: &[f32], n: usize, pick: &[usize]) -> Vec<f32> {
 }
 
 /// Encode `bytes` as `format`, with `icc` (an ICC profile) embedded where the format has a place for one.
+/// PNG, JPEG and WebP are written by the Remade With Rust codecs (texturecraft-picture), with the
+/// settings `image`'s encoders used; TIFF, TGA, BMP and HDR by `image`.
 fn write_image(format: FileFormat, bytes: &[u8], (w, h): (u32, u32), color: image::ExtendedColorType, icc: Option<Vec<u8>>) -> image::ImageResult<Vec<u8>> {
     use image::ImageEncoder;
     let mut out = Cursor::new(Vec::new());
     // `set_icc_profile` says no (an error to ignore) for an encoder without a place for it.
     let fmt = match format {
-        FileFormat::Jpeg => {
-            let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, JPEG_QUALITY);
-            if let Some(p) = icc {
-                let _ = enc.set_icc_profile(p);
-            }
-            enc.write_image(bytes, w, h, color)?;
-            return Ok(out.into_inner());
-        }
-        FileFormat::Png if icc.is_some() => {
-            let mut enc = image::codecs::png::PngEncoder::new(&mut out);
-            if let Some(p) = icc {
-                let _ = enc.set_icc_profile(p);
-            }
-            enc.write_image(bytes, w, h, color)?;
-            return Ok(out.into_inner());
-        }
+        FileFormat::Jpeg => return texturecraft_picture::jpeg_bytes(w, h, color, bytes, JPEG_QUALITY, icc.as_deref()),
+        FileFormat::Png => return texturecraft_picture::png_bytes_with_icc(w, h, color, bytes, icc.as_deref()),
+        FileFormat::Webp => return texturecraft_picture::webp_bytes(w, h, color, bytes, icc.as_deref()),
         FileFormat::Tiff if icc.is_some() => {
             let mut enc = image::codecs::tiff::TiffEncoder::new(&mut out);
             if let Some(p) = icc {
@@ -908,19 +897,9 @@ fn write_image(format: FileFormat, bytes: &[u8], (w, h): (u32, u32), color: imag
             enc.write_image(bytes, w, h, color)?;
             return Ok(out.into_inner());
         }
-        FileFormat::Webp if icc.is_some() => {
-            let mut enc = image::codecs::webp::WebPEncoder::new_lossless(&mut out);
-            if let Some(p) = icc {
-                let _ = enc.set_icc_profile(p);
-            }
-            enc.write_image(bytes, w, h, color)?;
-            return Ok(out.into_inner());
-        }
-        FileFormat::Png => image::ImageFormat::Png,
         FileFormat::Tga => image::ImageFormat::Tga,
         FileFormat::Tiff => image::ImageFormat::Tiff,
         FileFormat::Bmp => image::ImageFormat::Bmp,
-        FileFormat::Webp => image::ImageFormat::WebP,
         FileFormat::Hdr => image::ImageFormat::Hdr,
         FileFormat::Exr => image::ImageFormat::OpenExr,
     };

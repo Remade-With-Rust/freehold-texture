@@ -21,14 +21,11 @@ pub fn decode_image(bytes: &[u8]) -> Result<DecodedImage> {
 /// [`decode_image`] for an image of at most `max_texels` (width × height), checked from the
 /// header, before any pixel is decoded or allocated.
 pub fn decode_image_within(bytes: &[u8], max_texels: u64) -> Result<DecodedImage> {
-    let mut reader =
-        image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() })?;
-
     // TGA has no magic signature; its decoder validates the header when no format was recognized
-    let format = reader.format().unwrap_or(image::ImageFormat::Tga);
-    reader.set_format(format);
+    let format = texturecraft_picture::format(bytes).unwrap_or(image::ImageFormat::Tga);
 
-    let (width, height) = reader.into_dimensions().map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() })?;
+    // PNG, JPEG and WebP through the Remade With Rust codecs; the other formats through `image`.
+    let (width, height) = texturecraft_picture::dimensions_as(bytes, format).map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() })?;
     if width == 0 || height == 0 || width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE {
         return Err(FormatError::TooLarge(format!("image is {width}x{height} (limit {MAX_IMAGE_SIZE})")));
     }
@@ -37,7 +34,7 @@ pub fn decode_image_within(bytes: &[u8], max_texels: u64) -> Result<DecodedImage
     }
 
     let image =
-        crate::guard("image", || image::load_from_memory_with_format(bytes, format).map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() }))?;
+        crate::guard("image", || texturecraft_picture::load_as(bytes, format).map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() }))?;
     let srgb = !matches!(image, image::DynamicImage::ImageRgb32F(_) | image::DynamicImage::ImageRgba32F(_));
     let float_image = image.into_rgba32f();
     let (width, height) = float_image.dimensions();
@@ -51,9 +48,7 @@ pub fn coverage_png(width: u32, height: u32, coverage: &[u8], rgb: [u8; 3]) -> R
     let rgba: Vec<u8> = coverage.iter().flat_map(|a| [rgb[0], rgb[1], rgb[2], *a]).collect();
     let img = image::RgbaImage::from_raw(width, height, rgba)
         .ok_or_else(|| FormatError::Invalid(format!("{} coverage values for {width}x{height}", coverage.len())))?;
-    let mut png = Vec::new();
-    img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).map_err(|e| FormatError::Invalid(e.to_string()))?;
-    Ok(png)
+    texturecraft_picture::ToPng::to_png(&img).map_err(|e| FormatError::Invalid(e.to_string()))
 }
 
 #[cfg(test)]
