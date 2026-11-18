@@ -3,7 +3,7 @@ name = "texturecraft-picture"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "TextureCraft raster pictures: PNG, JPEG and WebP read and written with the Remade With Rust codecs; other formats through image"
+description = "Freehold Texture raster pictures: PNG, JPEG and WebP read and written with the Remade With Rust codecs; other formats through image"
 
 [lints]
 workspace = true

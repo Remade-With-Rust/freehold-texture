@@ -135,8 +135,8 @@ mod tests {
         let release = Release {
             tag: "v99.0.0".into(),
             version: craft_update::parse_version("99.0.0"),
-            name: "TextureCraft 99.0.0".into(),
-            html_url: "https://github.com/storytold/texturecraft/releases/tag/v99.0.0".into(),
+            name: "Freehold Texture 99.0.0".into(),
+            html_url: "https://example.org/releases/v99.0.0".into(),
             ..Default::default()
         };
         h.state_mut().updates_rt.updater.offer(release);
@@ -302,12 +302,12 @@ mod tests {
     #[test]
     fn the_update_app_finds_the_assets_a_release_publishes() {
         let names = [
-            "texturecraft-0.4.0-macos-universal.dmg",
-            "texturecraft-0.4.0-windows-x64.msi",
-            "texturecraft-0.4.0-windows-x64-portable.zip",
-            "texturecraft-0.4.0-linux-x86_64.AppImage",
-            "texturecraft-0.4.0-linux-x86_64.tar.gz",
-            "texturecraft-cli-0.4.0-macos-universal.zip",
+            "freehold-texture-0.4.0-macos-universal.dmg",
+            "freehold-texture-0.4.0-windows-x64.msi",
+            "freehold-texture-0.4.0-windows-x64-portable.zip",
+            "freehold-texture-0.4.0-linux-x86_64.AppImage",
+            "freehold-texture-0.4.0-linux-x86_64.tar.gz",
+            "freehold-texture-cli-0.4.0-macos-universal.zip",
             "texturecraft-web-0.4.0.zip",
         ];
         let assets = names.iter().map(|name| Asset { name: (*name).into(), size: 1, url: String::new(), sha256: None }).collect();
@@ -319,7 +319,7 @@ mod tests {
         assert_eq!(picked(Os::Windows, Arch::X64, PackageKind::PortableZip).as_deref(), Some(names[2]));
         assert_eq!(picked(Os::Linux, Arch::X64, PackageKind::AppImage).as_deref(), Some(names[3]));
         assert_eq!(picked(Os::Linux, Arch::X64, PackageKind::TarGz).as_deref(), Some(names[4]));
-        assert_eq!(crate::UPDATE_APP.bundle_id(), "ai.storyteller.texturecraft");
-        assert_eq!(crate::UPDATE_APP.repo, "storytold/texturecraft");
+        assert_eq!(crate::UPDATE_APP.bundle_id(), "network.mata.freehold.texture");
+        assert_eq!(crate::UPDATE_APP.repo, "freehold/freehold-texture");
     }
 }

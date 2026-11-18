@@ -26,7 +26,7 @@ fn recovered_project_opens_with_a_warning_in_the_session_log() {
     assert_eq!(reopened.doc.project, original.doc.project);
     assert!(!reopened.log.iter().any(|message| message.starts_with("Warning:")));
 
-    let path = std::env::temp_dir().join(format!("texturecraft-recovery-{}.tcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("texturecraft-recovery-{}.free-texture", std::process::id()));
     std::fs::write(&path, &bytes).unwrap();
     execute(&mut original, "file.open", &json!({"path": path})).unwrap();
     assert_eq!(original.log, recovered.log);

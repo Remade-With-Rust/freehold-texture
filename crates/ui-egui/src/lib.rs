@@ -18,6 +18,7 @@ pub mod docking;
 pub mod export_templates;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod file_dialogs;
+pub mod freehold_link;
 mod filter_slot;
 pub mod fonts;
 pub mod gpu;
@@ -82,7 +83,8 @@ pub use state::UiState;
 pub const UPDATE_APP: craft_update::App = craft_update::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.texturecraft.png")),
     accent: Some([0xc2, 0x67, 0x2b]),
-    ..craft_update::App::new("texturecraft", "TextureCraft", "3D texture painting", "storytold/texturecraft")
+    developer: "Freehold",
+    ..craft_update::App::new("freehold-texture", "Freehold Texture", "3D texture painting", "freehold/freehold-texture")
 };
 
 /// A texture set resize running on a worker thread (`Session::resize_task`).
@@ -104,7 +106,7 @@ pub const PAINTING_PAUSED: &str = i18n::n_("Painting is paused while a bake is s
 
 /// The browser build's notice when WebGPU is unavailable and wgpu fell back to WebGL2.
 pub const WEBGL_NOTICE: &str = i18n::n_(
-    "WebGPU isn't available in this browser, so TextureCraft runs on WebGL2: Rendering mode path traces on the CPU (slower) and large texture sets show at reduced resolution. A current Chrome, Edge or Safari has WebGPU.",
+    "WebGPU isn't available in this browser, so Freehold Texture runs on WebGL2: Rendering mode path traces on the CPU (slower) and large texture sets show at reduced resolution. A current Chrome, Edge or Safari has WebGPU.",
 );
 
 pub struct Toast {
@@ -336,6 +338,10 @@ impl TextureCraftApp {
         if self.link_cooks.iter().any(|c| c.layer == layer) {
             return;
         }
+        if let Err(e) = texturecraft_engine::freehold::may_start_material() {
+            self.toast(e.to_string(), true);
+            return;
+        }
         match self.session.link_job(layer, &serde_json::Map::new()) {
             Ok(job) => {
                 let values = job.values.clone();
@@ -359,7 +365,7 @@ impl TextureCraftApp {
                 false
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                done.push((c.layer, c.values.clone(), Err(texturecraft_engine::EngineError::Other("the MaterialCraft cook stopped".into()))));
+                done.push((c.layer, c.values.clone(), Err(texturecraft_engine::EngineError::Other("the Freehold Material cook stopped".into()))));
                 false
             }
         });
@@ -753,7 +759,7 @@ pub fn data_folder(pref: &str) -> std::path::PathBuf {
         return chosen.to_path_buf();
     }
     let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_else(|_| ".".into());
-    std::path::Path::new(&home).join("Documents").join("TextureCraft")
+    std::path::Path::new(&home).join("Documents").join("Freehold Texture")
 }
 
 /// `<sub>` in the data folder in use (Settings › Folders › Data folder).

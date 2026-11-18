@@ -262,7 +262,7 @@ fn saved_smart_materials_load_where_they_are_dropped() {
     let a = id(execute(&mut s, "layer.add.fill", &json!({"roughness": 0.9})).unwrap(), "layer");
     let b = id(execute(&mut s, "layer.add.paint", &Value::Null).unwrap(), "layer");
     let dir = std::env::temp_dir().join(format!("tc_gaps_{}", std::process::id()));
-    let path = dir.join("rough.tcmat").display().to_string();
+    let path = dir.join("rough.free-texture-material").display().to_string();
     execute(&mut s, "material.save", &json!({"layer": a.0, "path": path})).unwrap();
     let stack = |s: &Session| s.doc.project.texture_sets[0].stack.clone();
     let bottom = id(execute(&mut s, "material.load", &json!({"path": path, "index": 0})).unwrap(), "layer");

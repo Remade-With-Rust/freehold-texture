@@ -186,8 +186,8 @@ async fn agent_completes_texturing_tasks() {
     // 12. Save the rust folder as a smart material file and load it back as a new folder.
     let rust = top(&s)["id"].clone();
     let saved = tool(&c, "material_save", json!({"path": "lib/rust", "layer": rust, "name": "My Rust"})).await;
-    assert_eq!(saved["path"], "lib/rust.tcmat", "task 12: parent folders must exist: {saved}");
-    let loaded = tool(&c, "material_load", json!({"path": "lib/rust.tcmat"})).await["layer"].clone();
+    assert_eq!(saved["path"], "lib/rust.free-texture-material", "task 12: parent folders must exist: {saved}");
+    let loaded = tool(&c, "material_load", json!({"path": "lib/rust.free-texture-material"})).await["layer"].clone();
     // Added above the selection: inside the selected folder.
     let s = inspect(&c).await;
     let copy = top(&s)["children"].as_array().unwrap().iter().find(|l| l["id"] == loaded).cloned().unwrap_or_default();
@@ -197,16 +197,16 @@ async fn agent_completes_texturing_tasks() {
     // 8. Save, reopen and compare.
     let before = inspect(&c).await;
     let saved = tool(&c, "project_save", json!({"path": "agent"})).await;
-    assert_eq!(saved["path"], "agent.tcraft");
+    assert_eq!(saved["path"], "agent.free-texture");
     tool(&c, "project_new", json!({"mesh": "cube", "resolution": 128})).await;
-    let after = tool(&c, "project_open", json!({"path": "agent.tcraft"})).await;
+    let after = tool(&c, "project_open", json!({"path": "agent.free-texture"})).await;
     let (mut before, mut after) = (before, after);
     canon(&mut before);
     canon(&mut after);
     for k in ["project", "mesh", "textureSets", "layers"] {
         assert_eq!(before[k], after[k], "task 8: `{k}` differs after reopening");
     }
-    assert_eq!(after["path"], "agent.tcraft");
+    assert_eq!(after["path"], "agent.free-texture");
     assert_eq!(after["modified"], false);
 
     // 9. Render a PNG (skipped without a GPU adapter).
@@ -267,10 +267,10 @@ async fn paths_outside_the_workspace_are_rejected() {
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(&outside).unwrap();
     let (c, server) = connect(workspace(&root)).await;
-    tool(&c, "project_save", json!({"path": "ok.tcraft"})).await;
-    std::fs::copy(root.join("ok.tcraft"), outside.join("secret.tcraft")).unwrap();
-    let abs = outside.join("secret.tcraft").display().to_string();
-    for path in ["../outside/secret.tcraft", abs.as_str(), "C:/secret.tcraft", "/etc/passwd", "a/../../outside/secret.tcraft", "a\\..\\x.tcraft"] {
+    tool(&c, "project_save", json!({"path": "ok.free-texture"})).await;
+    std::fs::copy(root.join("ok.free-texture"), outside.join("secret.free-texture")).unwrap();
+    let abs = outside.join("secret.free-texture").display().to_string();
+    for path in ["../outside/secret.free-texture", abs.as_str(), "C:/secret.free-texture", "/etc/passwd", "a/../../outside/secret.free-texture", "a\\..\\x.free-texture"] {
         tool_err(&c, "project_open", json!({"path": path})).await;
         tool_err(&c, "mesh_import", json!({"path": path})).await;
         tool_err(&c, "resource_import", json!({"path": path})).await;
@@ -299,8 +299,8 @@ async fn paths_outside_the_workspace_are_rejected() {
 
     // Without roots there is no file access at all.
     let (c, server) = connect(Filesystem::Denied).await;
-    assert!(tool_err(&c, "project_save", json!({"path": "x.tcraft"})).await.contains("not granted"));
-    assert!(tool_err(&c, "project_open", json!({"path": "x.tcraft"})).await.contains("not granted"));
+    assert!(tool_err(&c, "project_save", json!({"path": "x.free-texture"})).await.contains("not granted"));
+    assert!(tool_err(&c, "project_open", json!({"path": "x.free-texture"})).await.contains("not granted"));
     shutdown(c, server).await;
     std::fs::remove_dir_all(&base).unwrap();
 }
@@ -367,7 +367,7 @@ async fn bridge_mode_forwards_to_a_control_server() {
     let b = tool(&c, "command_batch", json!({"steps": [{"id": "layer.add.paint"}, {"id": "edit.undo"}]})).await;
     assert_eq!(b["completed"], 2);
     assert!(tool_err(&c, "command_run", json!({"id": "file.open", "params": {"path": "/etc/passwd"}})).await.contains("disabled"));
-    assert!(tool_err(&c, "project_open", json!({"path": "x.tcraft"})).await.contains("headless mode only"));
+    assert!(tool_err(&c, "project_open", json!({"path": "x.free-texture"})).await.contains("headless mode only"));
     assert!(tool_err(&c, "ui_inspect", json!({})).await.contains("running app"));
     shutdown(c, server).await;
 

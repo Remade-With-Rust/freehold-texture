@@ -7,13 +7,13 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>TextureCraft</string>
+  <string>Freehold Texture</string>
   <key>CFBundleName</key>
-  <string>TextureCraft</string>
+  <string>Freehold Texture</string>
   <key>CFBundleExecutable</key>
-  <string>TextureCraft</string>
+  <string>Freehold Texture</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.storyteller.texturecraft</string>
+  <string>network.mata.freehold.texture</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundlePackageType</key>
@@ -24,12 +24,12 @@
   <string>@SHORT_VERSION@</string>
   <key>CFBundleVersion</key>
   <string>@SHORT_VERSION@</string>
-  <key>TextureCraftVersion</key>
+  <key>FreeholdVersion</key>
   <string>@VERSION@</string>
-  <key>TextureCraftBuildCommit</key>
+  <key>FreeholdBuildCommit</key>
   <string>@BUILD_SHA@</string>
   <key>CFBundleIconFile</key>
-  <string>TextureCraft</string>
+  <string>Freehold Texture</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.graphics-design</string>
   <!-- Must match MACOSX_DEPLOYMENT_TARGET in package.sh. Big Sur is the first release on
@@ -43,23 +43,23 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © the TextureCraft contributors. MIT OR Apache-2.0.</string>
+  <string>Copyright © the Freehold Texture contributors. MIT OR Apache-2.0.</string>
 
-  <!-- TextureCraft's own project format (a zip container). -->
+  <!-- Freehold Texture's own project format (a zip container). -->
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.texturecraft.project</string>
+      <string>network.mata.freehold.texture.project</string>
       <key>UTTypeDescription</key>
-      <string>TextureCraft Project</string>
+      <string>Freehold Texture Project</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
         <string>public.content</string>
       </array>
       <key>UTTypeIconFile</key>
-      <string>TextureCraft</string>
+      <string>Freehold Texture</string>
       <key>UTTypeTagSpecification</key>
       <dict>
         <key>public.filename-extension</key>
@@ -74,7 +74,7 @@
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.texturecraft.gltf-binary</string>
+      <string>network.mata.freehold.texture.gltf-binary</string>
       <key>UTTypeDescription</key>
       <string>glTF Binary Model</string>
       <key>UTTypeConformsTo</key>
@@ -89,7 +89,7 @@
     </dict>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.texturecraft.gltf</string>
+      <string>network.mata.freehold.texture.gltf</string>
       <key>UTTypeDescription</key>
       <string>glTF Model</string>
       <key>UTTypeConformsTo</key>
@@ -104,7 +104,7 @@
     </dict>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.texturecraft.fbx</string>
+      <string>network.mata.freehold.texture.fbx</string>
       <key>UTTypeDescription</key>
       <string>FBX Model</string>
       <key>UTTypeConformsTo</key>
@@ -162,7 +162,7 @@
     </dict>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.texturecraft.alembic</string>
+      <string>network.mata.freehold.texture.alembic</string>
       <key>UTTypeDescription</key>
       <string>Alembic Model</string>
       <key>UTTypeConformsTo</key>
@@ -224,15 +224,15 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>TextureCraft Project</string>
+      <string>Freehold Texture Project</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Owner</string>
       <key>CFBundleTypeIconFile</key>
-      <string>TextureCraft</string>
+      <string>Freehold Texture</string>
       <key>LSItemContentTypes</key>
-      <array><string>ai.storyteller.texturecraft.project</string></array>
+      <array><string>network.mata.freehold.texture.project</string></array>
     </dict>
     <!-- Meshes: offered under "Open With", never claimed as the default. -->
     <dict>
@@ -244,13 +244,13 @@
       <string>Alternate</string>
       <key>LSItemContentTypes</key>
       <array>
-        <string>ai.storyteller.texturecraft.gltf-binary</string>
-        <string>ai.storyteller.texturecraft.gltf</string>
-        <string>ai.storyteller.texturecraft.fbx</string>
+        <string>network.mata.freehold.texture.gltf-binary</string>
+        <string>network.mata.freehold.texture.gltf</string>
+        <string>network.mata.freehold.texture.fbx</string>
         <string>org.khronos.collada.digital-asset-exchange</string>
         <string>com.pixar.universal-scene-description</string>
         <string>com.pixar.universal-scene-description-mobile</string>
-        <string>ai.storyteller.texturecraft.alembic</string>
+        <string>network.mata.freehold.texture.alembic</string>
         <string>public.geometry-definition-format</string>
         <string>public.polygon-file-format</string>
         <string>public.standard-tesselated-geometry-format</string>

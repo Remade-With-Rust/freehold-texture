@@ -162,7 +162,7 @@ impl Headless {
 
     /// Open a `.tcraft` project or a mesh file (a new project at 2048).
     pub fn open(&mut self, path: &str) -> Result<Value, AutomationError> {
-        if ext_of(path) != PROJECT_EXT {
+        if !texturecraft_engine::core::is_project_ext(&ext_of(path)) {
             return self.import_mesh(path, None, None);
         }
         let mut next = Session::from_project_bytes(&self.read(path)?)?;
@@ -250,7 +250,7 @@ impl Headless {
     /// Save as `.tcraft` to `path`, or to the project's own file.
     pub fn save(&mut self, path: Option<&str>) -> Result<Value, AutomationError> {
         let target = match path.or(self.session.path.as_deref()) {
-            Some(p) if ext_of(p) == PROJECT_EXT => p.to_string(),
+            Some(p) if texturecraft_engine::core::is_project_ext(&ext_of(p)) => p.to_string(),
             Some(p) => format!("{p}.{PROJECT_EXT}"),
             None => return Err(bad("the project has no file yet: give `path`")),
         };

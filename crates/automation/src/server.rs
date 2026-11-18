@@ -328,6 +328,11 @@ impl TexturecraftMcp {
                     authorize_command(id, p.get("params").unwrap_or(&Value::Null))?;
                     b.call(method, p).await
                 }
+                "ui.menu.invoke" => {
+                    // Freehold: a menu item passes the same policy as command_run.
+                    crate::workspace::authorize_menu_item(p.get("id").and_then(Value::as_str).unwrap_or_default())?;
+                    b.call(method, p).await
+                }
                 "project.save" if p.get("path").is_none() => b.call("ui.menu.invoke", json!({"id": "file.save"})).await,
                 "mesh.reimport" if p.get("path").is_none() => {
                     b.call("command.run", json!({"id": "file.reimportMesh", "params": {"preserveStrokes": p.get("preserveStrokes")}})).await
@@ -350,7 +355,7 @@ impl TexturecraftMcp {
             self.call(method, p).await
         } else {
             Err(bad(format!(
-                "`{method}` needs the running app: start `texturecraft --control <port>` and run `texturecraft-cli mcp --bridge <port>` (headless renders: viewport_render)"
+                "`{method}` needs the running app: start `freehold-texture --control <port>` and run `freehold-texture-cli mcp --bridge <port>` (headless renders: viewport_render)"
             )))
         }
     }
@@ -430,12 +435,12 @@ impl TexturecraftMcp {
         to_result(self.run("project.new", params(&p)).await)
     }
 
-    #[tool(description = "Open a .tcraft project or a mesh file (path relative to the read root). Returns the session.")]
+    #[tool(description = "Open a .free-texture project or a mesh file (path relative to the read root). Returns the session.")]
     async fn project_open(&self, Parameters(p): Parameters<OpenParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("project.open", params(&p)).await)
     }
 
-    #[tool(description = "Save the project as .tcraft (path relative to the write root; omit to save to its own file).")]
+    #[tool(description = "Save the project as .free-texture (path relative to the write root; omit to save to its own file).")]
     async fn project_save(&self, Parameters(p): Parameters<SaveParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("project.save", params(&p)).await)
     }
@@ -472,12 +477,12 @@ impl TexturecraftMcp {
         to_result(self.call("resource.import", params(&p)).await)
     }
 
-    #[tool(description = "Save a layer or folder (default: the selected one) as a smart material file (.tcmat) below the write root.")]
+    #[tool(description = "Save a layer or folder (default: the selected one) as a smart material file (.free-texture-material) below the write root.")]
     async fn material_save(&self, Parameters(p): Parameters<MaterialSaveParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("material.save", params(&p)).await)
     }
 
-    #[tool(description = "Add a smart material from a .tcmat file (relative to the read root) above the selection. Returns its layer.")]
+    #[tool(description = "Add a smart material from a .free-texture-material file (relative to the read root) above the selection. Returns its layer.")]
     async fn material_load(&self, Parameters(p): Parameters<OpenParams>) -> Result<CallToolResult, McpError> {
         to_result(self.call("material.load", params(&p)).await)
     }
@@ -531,11 +536,11 @@ impl TexturecraftMcp {
 
 #[tool_handler(
     router = self.tool_router,
-    name = "texturecraft",
-    instructions = "TextureCraft 3D texture painter. Every edit is an engine command: `command_list` shows ids and params, \
+    name = "freehold-texture",
+    instructions = "Freehold Texture 3D texture painter. Every edit is an engine command: `command_list` shows ids and params, \
         `command_run`/`command_batch` run them. Start with `project_new` (built-in mesh) or `project_open`/`mesh_import` (files \
         relative to the workspace root), check your work with `session_inspect` and `viewport_render`, paint with `paint_stroke`, \
-        bake with `bake` (high polys and the cage: `bake_mesh_add`), then `project_save` (.tcraft), `textures_export` and \
+        bake with `bake` (high polys and the cage: `bake_mesh_add`), then `project_save` (.free-texture), `textures_export` and \
         `mesh_export`. Undo: command_run edit.undo."
 )]
 impl ServerHandler for TexturecraftMcp {}
@@ -565,3 +570,7 @@ mod tests {
         assert_eq!(r.is_error, Some(true));
     }
 }
+
+#[cfg(test)]
+#[path = "freehold_menu_tests.rs"]
+mod freehold_menu_tests;

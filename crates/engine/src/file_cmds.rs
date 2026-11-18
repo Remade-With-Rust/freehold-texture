@@ -23,8 +23,8 @@ pub fn specs() -> Vec<CommandSpec> {
             always,
             new_from_mesh
         ),
-        cmd!("file.open", "Open...", ["File"], Some("Ctrl+O"), "{path: .tcraft project or mesh file}", always, open),
-        cmd!("file.save", "Save", ["File"], Some("Ctrl+S"), "{path?: .tcraft (default: the project's own file)}", always, save),
+        cmd!("file.open", "Open...", ["File"], Some("Ctrl+O"), "{path: .free-texture project or mesh file}", always, open),
+        cmd!("file.save", "Save", ["File"], Some("Ctrl+S"), "{path?: .free-texture (default: the project's own file)}", always, save),
         cmd!("file.saveAs", "Save as...", ["File"], Some("Ctrl+Shift+S"), "{path}", always, save_as),
         cmd!("file.saveCopy", "Save a copy...", ["File"], None, "{path}", always, save_copy),
         cmd!("file.close", "Close", ["File"], Some("Ctrl+F4"), "{}", always, close),
@@ -345,7 +345,7 @@ mod native {
     /// Open a project or a mesh file.
     pub fn open_path(path: &str) -> Result<Session> {
         let p = Path::new(path);
-        if ext_of(path) == PROJECT_EXT {
+        if texturecraft_core::is_project_ext(&ext_of(path)) {
             let pf = texturecraft_formats::load_project(p).map_err(fe)?;
             let mut s = Session::from_project_file(pf)?;
             s.path = Some(path.to_string());
@@ -361,7 +361,7 @@ mod native {
     }
 
     pub fn save_to(s: &mut Session, path: &str, adopt: bool) -> Result<Value> {
-        let path = if ext_of(path) == PROJECT_EXT { path.to_string() } else { format!("{path}.{PROJECT_EXT}") };
+        let path = if texturecraft_core::is_project_ext(&ext_of(path)) { path.to_string() } else { format!("{path}.{PROJECT_EXT}") };
         texturecraft_formats::save_project(Path::new(&path), &s.project_file()).map_err(fe)?;
         if adopt {
             s.path = Some(path.clone());
@@ -406,7 +406,7 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
 fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let path = match strp(p, "path") {
         Some(x) => x.to_string(),
-        None => s.path.clone().ok_or_else(|| bad("file.save", "the project has no file yet: give `path` (Save as)"))?,
+        None => texturecraft_core::save_path_for(&s.path.clone().ok_or_else(|| bad("file.save", "the project has no file yet: give `path` (Save as)"))?),
     };
     native::save_to(s, &path, true)
 }

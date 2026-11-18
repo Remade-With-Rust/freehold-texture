@@ -75,7 +75,7 @@ fn view_buttons_width(button_size: f32, spacing: f32) -> f32 {
 fn view_buttons(app: &mut TextureCraftApp, ui: &mut egui::Ui) {
     let button_size = ui.spacing().interact_size.y;
     if icon_button(ui, ic::CAMERA, tr("Screenshot of the viewport"), false, button_size).clicked() {
-        app.toast(tr("Use the control channel or `texturecraft-cli render` for screenshots"), false);
+        app.toast(tr("Use the control channel or `freehold-texture-cli render` for screenshots"), false);
     }
 
     ui.add(egui::Separator::default().spacing(BAR_SEPARATOR_WIDTH));

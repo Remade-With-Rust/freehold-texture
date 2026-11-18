@@ -108,10 +108,10 @@ fn save_and_load_through_files() {
     let s = sample();
     let dir = std::env::temp_dir().join(format!("tc-formats-project-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("demo.tcraft");
+    let path = dir.join("demo.free-texture");
     save_project(&path, &s.pf).unwrap();
     save_project(&path, &s.pf).unwrap(); // overwrite in place
-    assert!(!dir.join("demo.tcraft.tmp").exists());
+    assert!(!dir.join("demo.free-texture.tmp").exists());
     assert_same(&s.pf, &load_project(&path).unwrap());
     std::fs::remove_dir_all(&dir).unwrap();
 }
