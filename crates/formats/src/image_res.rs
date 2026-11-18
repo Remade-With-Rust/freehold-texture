@@ -24,17 +24,23 @@ pub fn decode_image_within(bytes: &[u8], max_texels: u64) -> Result<DecodedImage
     // TGA has no magic signature; its decoder validates the header when no format was recognized
     let format = texturecraft_picture::format(bytes).unwrap_or(image::ImageFormat::Tga);
 
-    // PNG, JPEG and WebP through the Remade With Rust codecs; the other formats through `image`.
-    let (width, height) = texturecraft_picture::dimensions_as(bytes, format).map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() })?;
-    if width == 0 || height == 0 || width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE {
-        return Err(FormatError::TooLarge(format!("image is {width}x{height} (limit {MAX_IMAGE_SIZE})")));
-    }
-    if u64::from(width) * u64::from(height) > max_texels {
-        return Err(FormatError::TooLarge(format!("image is {width}x{height}, more than {max_texels} texels")));
-    }
-
-    let image =
-        crate::guard("image", || texturecraft_picture::load_as(bytes, format).map_err(|e| FormatError::Malformed { kind: "image", msg: e.to_string() }))?;
+    // PNG, JPEG and WebP through the Remade With Rust codecs, their header read once: the size is
+    // checked before any pixel is decoded. The other formats through `image`.
+    let check = |width: u32, height: u32| {
+        if width == 0 || height == 0 || width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE {
+            return Err(FormatError::TooLarge(format!("image is {width}x{height} (limit {MAX_IMAGE_SIZE})")));
+        }
+        if u64::from(width) * u64::from(height) > max_texels {
+            return Err(FormatError::TooLarge(format!("image is {width}x{height}, more than {max_texels} texels")));
+        }
+        Ok(())
+    };
+    let image = crate::guard("image", || {
+        texturecraft_picture::decode_checked(bytes, format, &image::Limits::default(), check).map_err(|r| match r {
+            texturecraft_picture::Refusal::Check(e) => e,
+            texturecraft_picture::Refusal::Header(e) | texturecraft_picture::Refusal::Decode(e) => FormatError::Malformed { kind: "image", msg: e.to_string() },
+        })
+    })?;
     let srgb = !matches!(image, image::DynamicImage::ImageRgb32F(_) | image::DynamicImage::ImageRgba32F(_));
     let float_image = image.into_rgba32f();
     let (width, height) = float_image.dimensions();

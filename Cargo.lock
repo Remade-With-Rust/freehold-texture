@@ -4484,7 +4484,7 @@ dependencies = [
 
 [[package]]
 name = "texturecraft-picture"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "image",
  "rusty_jpeg",
