@@ -17,7 +17,7 @@ use crate::materials::Place;
 use crate::{EngineError, Result, Session, cmd};
 
 /// The undo label of parameter edits and re-cooks (a re-cook merges into the edit before it).
-const EDIT: &str = "Edit MaterialCraft material";
+const EDIT: &str = "Edit Freehold Material material";
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set material parameter",
             [],
             None,
-            "{layer?, id, value (number, [..], bool, \"#rrggbb\" or {t, v}), cook?: true} — sets an exposed input of a MaterialCraft material layer and re-cooks its maps (cook: false only stores the value)",
+            "{layer?, id, value (number, [..], bool, \"#rrggbb\" or {t, v}), cook?: true} — sets an exposed input of a Freehold Material material layer and re-cooks its maps (cook: false only stores the value)",
             has_layer,
             set
         ),
@@ -35,16 +35,16 @@ pub fn specs() -> Vec<CommandSpec> {
             "Apply material preset",
             [],
             None,
-            "{layer?, name, cook?: true} — applies a preset of a MaterialCraft material layer",
+            "{layer?, name, cook?: true} — applies a preset of a Freehold Material material layer",
             has_layer,
             preset
         ),
         cmd!(
             "material.link.cook",
-            "Re-cook MaterialCraft material",
+            "Re-cook Freehold Material material",
             [],
             None,
-            "{layer?} — re-cooks a MaterialCraft material layer at its texture set's resolution with the set's baked mesh maps",
+            "{layer?} — re-cooks a Freehold Material material layer at its texture set's resolution with the set's baked mesh maps",
             has_layer,
             |s, p| {
                 let id = layer_param(s, "material.link.cook", p)?;
@@ -53,10 +53,10 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!(
             "material.link.saveSource",
-            "Save MaterialCraft package",
+            "Save Freehold Material package",
             [],
             None,
-            "{layer?, path} — writes the MaterialCraft package (.mcraft) behind a material layer, to open in MaterialCraft",
+            "{layer?, path} — writes the Freehold Material package (.mcraft) behind a material layer, to open in Freehold Material",
             has_layer,
             save_source
         ),
@@ -67,7 +67,7 @@ pub fn specs() -> Vec<CommandSpec> {
 fn link_of(s: &Session, cmd: &str, id: LayerId) -> Result<MaterialLink> {
     match &s.doc.project.layer(id)?.kind {
         LayerKind::Fill(Fill { link: Some(link), .. }) => Ok(link.as_ref().clone()),
-        _ => Err(bad(cmd, format!("layer {} is not a MaterialCraft material", id.0))),
+        _ => Err(bad(cmd, format!("layer {} is not a Freehold Material material", id.0))),
     }
 }
 
@@ -206,14 +206,11 @@ pub struct LinkJob {
 #[cfg(not(target_arch = "wasm32"))]
 static NEXT_JOB: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// A MaterialCraft executable: `$<env>`, else next to this program, else `name` on `PATH`.
+/// A Freehold Material executable: the setting or `$<env>`, else next to this program; never one on `PATH`
+/// (Freehold: `freehold::material_tool`).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn materialcraft_tool(name: &str, env: &str) -> std::path::PathBuf {
-    if let Some(p) = std::env::var_os(env).filter(|p| !p.is_empty()) {
-        return p.into();
-    }
-    let exe = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(&exe))).filter(|p| p.is_file()).unwrap_or_else(|| exe.into())
+    crate::freehold::material_tool(name, env)
 }
 
 /// A command for a MaterialCraft executable that opens no console window.
@@ -227,20 +224,22 @@ fn quiet(program: &std::path::Path) -> std::process::Command {
 }
 
 /// Open `package` (a `.mcraft` file) in the MaterialCraft app (`$MATERIALCRAFT`, next to this
-/// program, or on `PATH`).
+/// program; never one on `PATH`).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn open_in_materialcraft(package: &std::path::Path) -> Result<()> {
-    let app = materialcraft_tool("materialcraft", "MATERIALCRAFT");
-    quiet(&app).arg(package).spawn().map(drop).map_err(|e| {
-        EngineError::Other(format!("MaterialCraft ({}) did not start: {e}. Install MaterialCraft next to TextureCraft or set MATERIALCRAFT", app.display()))
+    let app = materialcraft_tool("freehold-material", "MATERIALCRAFT");
+    crate::freehold::may_start_material()?;
+    crate::freehold::spawn_material_app(quiet(&app).arg(package)).map_err(|e| {
+        EngineError::Other(format!("Freehold Material ({}) did not start: {e}. Install Freehold Material next to Freehold Texture or set MATERIALCRAFT", app.display()))
     })
 }
 
 impl LinkJob {
-    /// Cook through `materialcraft-cli` (`$MATERIALCRAFT_CLI`, next to this program, or on
+    /// Cook through `materialcraft-cli` (`$MATERIALCRAFT_CLI`, or next to this program; never one on
     /// `PATH`); returns `.mcmat` bytes. Blocks for the cook (about a second at 2K).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn run(&self) -> Result<Vec<u8>> {
+        crate::freehold::may_start_material()?;
         let other = |e: String| EngineError::Other(e);
         let n = NEXT_JOB.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("texturecraft-link-{}-{n}", std::process::id()));
@@ -259,15 +258,15 @@ impl LinkJob {
             }
             let out = dir.join(format!("out.{MCMAT_EXT}"));
             let params = json!({"path": utf8(&out)?, "size": self.size, "values": self.values, "inputs": inputs});
-            let cli = materialcraft_tool("materialcraft-cli", "MATERIALCRAFT_CLI");
-            let run = quiet(&cli).arg("run").arg(&src).arg("file.exportMaterial").arg(params.to_string()).output().map_err(|e| {
+            let cli = materialcraft_tool("freehold-material-cli", "MATERIALCRAFT_CLI");
+            let run = crate::freehold::run_material_cli(quiet(&cli).arg("run").arg(&src).arg("file.exportMaterial").arg(params.to_string())).map_err(|e| {
                 other(format!(
-                    "MaterialCraft's command line ({}) did not start: {e}. Install MaterialCraft next to TextureCraft or set MATERIALCRAFT_CLI",
+                    "Freehold Material's command line ({}) did not start: {e}. Install Freehold Material next to Freehold Texture or set MATERIALCRAFT_CLI",
                     cli.display()
                 ))
             })?;
             if !run.status.success() {
-                return Err(other(format!("MaterialCraft could not cook the material: {}", String::from_utf8_lossy(&run.stderr).trim())));
+                return Err(other(format!("Freehold Material could not cook the material: {}", String::from_utf8_lossy(&run.stderr).trim())));
             }
             std::fs::read(&out).map_err(|e| other(format!("{}: {e}", out.display())))
         })();
@@ -277,7 +276,7 @@ impl LinkJob {
 
     #[cfg(target_arch = "wasm32")]
     pub fn run(&self) -> Result<Vec<u8>> {
-        Err(EngineError::Other("re-cooking a MaterialCraft material needs its command line, which the browser can't run".into()))
+        Err(EngineError::Other("re-cooking a Freehold Material material needs its command line, which the browser can't run".into()))
     }
 }
 
@@ -310,7 +309,7 @@ impl Session {
         let m = read_mcmat(bytes).map_err(|e| EngineError::Other(e.to_string()))?;
         let maps = decoded_maps(&m)?;
         if maps.is_empty() {
-            return Err(EngineError::Other(format!("{} has no maps TextureCraft can paint with", m.manifest.name)));
+            return Err(EngineError::Other(format!("{} has no maps Freehold Texture can paint with", m.manifest.name)));
         }
         let label = format!("Add {}", m.manifest.name);
         let (id, names) = self.edit(&label, |s| {
@@ -389,7 +388,7 @@ impl Session {
             let LayerKind::Fill(mut fill) = s.doc.project.layer(id)?.kind.clone() else {
                 return Err(EngineError::Other(format!("layer {} is not a fill", id.0)));
             };
-            let link = fill.link.as_mut().ok_or_else(|| EngineError::Other(format!("layer {} is not a MaterialCraft material", id.0)))?;
+            let link = fill.link.as_mut().ok_or_else(|| EngineError::Other(format!("layer {} is not a Freehold Material material", id.0)))?;
             for p in &mut link.params {
                 if let Some(cooked) = m.manifest.parameters.iter().find(|c| c.id == p.id) {
                     p.value = cooked.value.clone();

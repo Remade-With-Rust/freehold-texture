@@ -24,6 +24,9 @@ pub mod inspect;
 pub mod instance_cmds;
 pub mod layer_cmds;
 pub mod layer_ops;
+pub mod freehold;
+/// Freehold: no absolute paths in saved projects, this PC's link cache, and locating a mesh file.
+pub mod freehold_paths;
 pub mod link_cmds;
 pub mod mask_cmds;
 mod mask_preview_pixel;

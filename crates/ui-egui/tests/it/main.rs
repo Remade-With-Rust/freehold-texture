@@ -11,6 +11,7 @@ mod curvature_generator;
 mod effect_rows;
 mod effect_sliders;
 mod file_dialogs;
+mod freehold_mesh_locate;
 mod fill_channel_image;
 mod fill_projection_section;
 mod filter_picker;

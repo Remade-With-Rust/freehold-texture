@@ -12,7 +12,9 @@ use crate::tool_cmds::brush_json;
 use crate::{Result, Session, cmd};
 
 /// File extension of a saved brush preset.
-pub const BRUSH_EXT: &str = "tcbrush";
+pub const BRUSH_EXT: &str = "free-texture-brush";
+/// The extension the old app saved brush presets under. Still read (any name loads) and listed.
+pub const OLD_BRUSH_EXT: &str = "tcbrush";
 /// Largest preset file read.
 #[cfg(not(target_arch = "wasm32"))]
 const MAX_BYTES: u64 = 1 << 20;
@@ -29,8 +31,8 @@ pub fn specs() -> Vec<CommandSpec> {
             always,
             apply
         ),
-        cmd!("brush.preset.save", "Save brush preset", [], None, "{path} — the current brush as a .tcbrush file", always, save),
-        cmd!("brush.preset.load", "Load brush preset", [], None, "{path} — a .tcbrush file's stroke on the brush, keeping the size", always, load),
+        cmd!("brush.preset.save", "Save brush preset", [], None, "{path} — the current brush as a .free-texture-brush file", always, save),
+        cmd!("brush.preset.load", "Load brush preset", [], None, "{path} — a .free-texture-brush file's stroke on the brush, keeping the size", always, load),
     ]
 }
 

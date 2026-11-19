@@ -414,14 +414,14 @@ mod tests {
 
     #[test]
     fn adopting_a_layout_keeps_recent_files_export_settings_and_shortcuts() {
-        let mut ui = UiState { recent: vec!["a.tcraft".into()], ..UiState::default() };
+        let mut ui = UiState { recent: vec!["a.free-texture".into()], ..UiState::default() };
         ui.export.preset = "Mine".into();
         ui.keymap.insert("file.save".into(), "F5".into());
         let mut layout = UiState::default();
         layout.dock.close(crate::docking::Panel::Assets);
         ui.adopt_layout(layout);
         assert!(!ui.dock.is_open(crate::docking::Panel::Assets));
-        assert_eq!(ui.recent, vec!["a.tcraft".to_string()]);
+        assert_eq!(ui.recent, vec!["a.free-texture".to_string()]);
         assert_eq!(ui.export.preset, "Mine");
         assert_eq!(ui.keymap.get("file.save").map(String::as_str), Some("F5"));
     }
@@ -429,7 +429,7 @@ mod tests {
     #[test]
     fn the_data_folder_is_an_absolute_choice_or_documents_texturecraft() {
         let default = crate::data_folder("");
-        assert!(default.ends_with(std::path::Path::new("Documents").join("TextureCraft")));
+        assert!(default.ends_with(std::path::Path::new("Documents").join("Freehold Texture")));
         assert_eq!(crate::data_folder("relative/dir"), default, "a relative path is not a choice");
         let chosen = std::env::temp_dir().join("tc-data");
         assert_eq!(crate::data_folder(&format!(" {} ", chosen.display())), chosen);

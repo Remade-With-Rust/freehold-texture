@@ -1,6 +1,6 @@
 [package]
 name = "texturecraft-formats"
-description = "TextureCraft file formats: mesh import (glTF, FBX, COLLADA, USD, OBJ, PLY, STL), glTF/USD/OBJ mesh export, texture export presets, the .tcraft project file"
+description = "Freehold Texture file formats: mesh import (glTF, FBX, COLLADA, USD, OBJ, PLY, STL), glTF/USD/OBJ mesh export, texture export presets, the .tcraft project file"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

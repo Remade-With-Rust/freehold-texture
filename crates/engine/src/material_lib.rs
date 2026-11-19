@@ -15,17 +15,19 @@ use crate::session::{Document, StackTarget};
 use crate::{EngineError, Result, Session, cmd};
 
 /// Smart material file extension.
-pub const SMART_MATERIAL_EXT: &str = "tcmat";
+pub const SMART_MATERIAL_EXT: &str = "free-texture-material";
+/// The extension the old app saved smart materials under. Still read (by content: any name loads).
+pub const OLD_SMART_MATERIAL_EXT: &str = "tcmat";
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
-        cmd!("material.save", "Create smart material", ["Layers"], None, "{layer?, path: .tcmat file, name?}", has_layer, save),
+        cmd!("material.save", "Create smart material", ["Layers"], None, "{layer?, path: .free-texture-material file, name?}", has_layer, save),
         cmd!(
             "material.load",
             "Add smart material from file",
             [],
             None,
-            "{path: .tcmat smart material, .mcmat MaterialCraft material or .mcraft package, above?: layer id, inside?: bool, index?: n} — above the selection by default, or placed like material.apply",
+            "{path: .free-texture-material smart material, .mcmat Freehold Material material or .mcraft package, above?: layer id, inside?: bool, index?: n} — above the selection by default, or placed like material.apply",
             always,
             load
         ),
@@ -143,7 +145,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let path = strp(p, "path").ok_or_else(|| bad("material.save", "`path` is required"))?;
     let name = strp(p, "name").map(str::to_string).unwrap_or_else(|| s.doc.project.layer(id).map(|l| l.name.clone()).unwrap_or_default());
     let bytes = s.smart_material_bytes(id, &name)?;
-    let path = if path.ends_with(&format!(".{SMART_MATERIAL_EXT}")) { path.to_string() } else { format!("{path}.{SMART_MATERIAL_EXT}") };
+    let path = if path.ends_with(&format!(".{SMART_MATERIAL_EXT}")) || (path.ends_with(&format!(".{OLD_SMART_MATERIAL_EXT}")) && texturecraft_core::reads_old("extension:tcmat")) { path.to_string() } else { format!("{path}.{SMART_MATERIAL_EXT}") };
     if let Some(dir) = std::path::Path::new(&path).parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| bad("material.save", format!("cannot create {}: {e}", dir.display())))?;
     }

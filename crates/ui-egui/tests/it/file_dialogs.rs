@@ -41,7 +41,7 @@ fn project_named(name: &str, file: &PathBuf) {
 
 #[test]
 fn open_returns_at_once_and_the_answer_opens_the_project_later() {
-    let file = temp_file("open", "picked.tcraft");
+    let file = temp_file("open", "picked.free-texture");
     project_named("Picked", &file);
     let mut h = harness(false);
     let path = file.clone();
@@ -117,7 +117,7 @@ fn save_as_offers_the_project_format_and_a_name() {
 
 #[test]
 fn a_save_answer_for_a_replaced_project_saves_nothing() {
-    let file = temp_file("replaced", "kept.tcraft");
+    let file = temp_file("replaced", "kept.free-texture");
     let mut h = harness(true);
     let path = file.clone();
     answer(&mut h, move |_| Answer::Paths(vec![path.clone()]));
@@ -182,7 +182,7 @@ fn reimport_reads_the_remembered_file_without_asking() {
 
 #[test]
 fn a_mesh_change_keeps_the_answer_for_the_same_project() {
-    let file = temp_file("mesh-change", "kept.tcraft");
+    let file = temp_file("mesh-change", "kept.free-texture");
     let mut h = harness(true);
     let path = file.clone();
     answer(&mut h, move |_| Answer::Paths(vec![path.clone()]));
@@ -226,7 +226,7 @@ fn closing_during_a_stroke_finishes_it_and_asks() {
 
 #[test]
 fn save_in_the_prompt_goes_on_once_the_dialog_has_saved() {
-    let file = temp_file("prompt-save", "saved.tcraft");
+    let file = temp_file("prompt-save", "saved.free-texture");
     let mut h = harness(true);
     untitled_with_prompt(&mut h);
     let path = file.clone();
@@ -254,7 +254,7 @@ fn canceling_the_save_dialog_keeps_the_prompt_and_its_buttons() {
 
 #[test]
 fn a_save_elsewhere_does_not_answer_the_prompt() {
-    let file = temp_file("prompt-other", "other.tcraft");
+    let file = temp_file("prompt-other", "other.free-texture");
     let mut h = harness(true);
     untitled_with_prompt(&mut h);
     let path = file.display().to_string();

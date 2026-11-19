@@ -20,7 +20,7 @@ use texturecraft_ui_egui::ui_state_store;
 use texturecraft_ui_egui::{TextureCraftApp, UiState};
 
 /// The app name eframe keeps the settings under (`eframe::storage_dir`).
-const APP_NAME: &str = "TextureCraft";
+const APP_NAME: &str = "Freehold Texture";
 
 /// The window's size when it opens, in points.
 const DEFAULT_SIZE: [f32; 2] = [1600.0, 960.0];
@@ -29,14 +29,15 @@ const MIN_SIZE: [f32; 2] = [960.0, 600.0];
 
 const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.texturecraft.png");
 
+
 fn version() -> String {
     let sha = env!("TEXTURECRAFT_BUILD_SHA");
     let short = sha.get(..7).unwrap_or(sha);
     let date = env!("TEXTURECRAFT_BUILD_DATE");
     match (short.is_empty(), date.is_empty()) {
-        (true, true) => format!("TextureCraft {}", texturecraft_engine::VERSION),
-        (true, false) => format!("TextureCraft {} ({date})", texturecraft_engine::VERSION),
-        _ => format!("TextureCraft {} ({short} {date})", texturecraft_engine::VERSION),
+        (true, true) => format!("Freehold Texture {}", texturecraft_engine::VERSION),
+        (true, false) => format!("Freehold Texture {} ({date})", texturecraft_engine::VERSION),
+        _ => format!("Freehold Texture {} ({short} {date})", texturecraft_engine::VERSION),
     }
 }
 
@@ -63,7 +64,7 @@ fn parse_args_from<I: IntoIterator<Item = String>>(it: I) -> Result<Option<Args>
             }
             "--help" | "-h" => {
                 println!(
-                    "{}\n\nUsage: texturecraft [project.tcraft | mesh file] [--control <port>] [--gpu <name>] [--power-pref <high|low|none>] [--empty]",
+                    "{}\n\nUsage: freehold-texture [project.free-texture | mesh file] [--control <port>] [--gpu <name>] [--power-pref <high|low|none>] [--empty]",
                     version()
                 );
                 return Ok(None);
@@ -91,8 +92,12 @@ fn parse_args_from<I: IntoIterator<Item = String>>(it: I) -> Result<Option<Args>
 fn initial_session(args: &Args) -> Session {
     if let Some(f) = &args.file {
         match texturecraft_engine::file_cmds::open_path(f) {
-            Ok(s) => return s,
-            Err(e) => eprintln!("texturecraft: could not open {f}: {e}"),
+            Ok(s) => {
+                // Freehold: a mesh file it can't find is asked for once, on the app's first frame.
+                texturecraft_ui_egui::freehold_locate::ask_at_launch(f);
+                return s;
+            }
+            Err(e) => eprintln!("freehold-texture: could not open {f}: {e}"),
         }
     }
     if !args.empty
@@ -103,7 +108,7 @@ fn initial_session(args: &Args) -> Session {
     match Session::new_project("Untitled", texturecraft_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 2048) {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("texturecraft: {e}");
+            eprintln!("freehold-texture: {e}");
             std::process::exit(1);
         }
     }
@@ -190,7 +195,7 @@ fn main() {
         Ok(Some(a)) => a,
         Ok(None) => return,
         Err(e) => {
-            eprintln!("texturecraft: {e}");
+            eprintln!("freehold-texture: {e}");
             std::process::exit(2);
         }
     };
@@ -207,6 +212,9 @@ fn main() {
         std::env::var_os("TEXTURECRAFT_NO_PREFS").map(|_| std::env::temp_dir().join(format!("texturecraft-noprefs-{}.ron", std::process::id())));
     let ui_file =
         persistence_path.as_ref().map(|path| path.with_extension("json")).or_else(|| eframe::storage_dir(APP_NAME).map(|folder| folder.join("ui.json")));
+    // Freehold: linked materials cook only once a person turns that on (their choice, beside the settings).
+    texturecraft_engine::freehold::start_with_material_link_off();
+    texturecraft_ui_egui::freehold_link::load_choice(if persistence_path.is_some() { None } else { eframe::storage_dir(APP_NAME).map(|folder| folder.join("material-link-allowed.txt")) });
     if let Some(file) = &ui_file {
         let _ = ui_state_store::FILE.set(file.clone());
     }
@@ -278,7 +286,7 @@ fn append_line(file: &std::path::Path, msg: &str) -> bool {
 /// An error that ends the app: printed, logged, and (with `dialog`) shown in a message box, since
 /// a Windows release build has no console and would otherwise close without a word.
 fn fatal(msg: &str, dialog: bool) {
-    eprintln!("texturecraft: {msg}");
+    eprintln!("freehold-texture: {msg}");
     let log = error_log().filter(|f| append_line(f, msg));
     if dialog {
         use texturecraft_ui_egui::i18n::{tr, trf};
@@ -286,7 +294,7 @@ fn fatal(msg: &str, dialog: bool) {
         rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
             .set_title(APP_NAME)
-            .set_description(format!("{}\n\n{msg}{saved}", tr("TextureCraft had to close:")))
+            .set_description(format!("{}\n\n{msg}{saved}", tr("Freehold Texture had to close:")))
             .set_buttons(rfd::MessageButtons::Ok)
             .show();
     }

@@ -1,10 +1,11 @@
 [package]
 name = "texturecraft"
-description = "TextureCraft: an open-source 3D texture painter (desktop app)"
+description = "Freehold Texture: an open-source 3D texture painter (desktop app)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-default-run = "texturecraft"
+default-run = "freehold-texture"
+autobins = false
 build = "build.rs"
 
 [lints]
@@ -41,3 +42,7 @@ craft-menu = { workspace = true }
 
 [build-dependencies]
 winresource = "0.1"
+
+[[bin]]
+name = "freehold-texture"
+path = "src/main.rs"

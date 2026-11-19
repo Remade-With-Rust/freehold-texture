@@ -80,9 +80,9 @@ fn closing_a_minimized_window_with_changes_brings_it_back_to_ask() {
 fn a_dropped_project_waits_on_the_dialog() {
     let mut h = harness(true);
     let dropped = texturecraft_engine::Session::new_project("Dropped", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
-    texturecraft_ui_egui::web_files::load(h.state_mut(), "dropped.tcraft", dropped.to_project_bytes().unwrap());
+    texturecraft_ui_egui::web_files::load(h.state_mut(), "dropped.free-texture", dropped.to_project_bytes().unwrap());
     h.run_steps(4);
-    assert!(matches!(h.state().ui.windows.unsaved, Some(Unsaved::Load(ref name, _)) if name == "dropped.tcraft"), "the dialog is open");
+    assert!(matches!(h.state().ui.windows.unsaved, Some(Unsaved::Load(ref name, _)) if name == "dropped.free-texture"), "the dialog is open");
     assert_ne!(h.state().session.doc.project.name, "Dropped", "the project stays until answered");
     h.get_by_label("Don't save").click();
     h.run_steps(2);

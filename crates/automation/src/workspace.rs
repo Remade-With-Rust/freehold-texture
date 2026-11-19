@@ -149,6 +149,16 @@ pub fn authorize_command(id: &str, params: &Value) -> Result<(), AutomationError
     }
 }
 
+/// Freehold: a menu item an agent invokes (MCP's `ui_menu_invoke`) passes the same policy as `command_run`,
+/// with no parameters; and Reimport Mesh, which from a menu reads the mesh file the project names wherever it
+/// is, is refused (agents use `mesh_reimport`).
+pub fn authorize_menu_item(id: &str) -> Result<(), AutomationError> {
+    if id == "file.reimportMesh" {
+        return Err(bad("`file.reimportMesh` from a menu reads the mesh file the project names, anywhere on this computer: use mesh_reimport".to_string()));
+    }
+    authorize_command(id, &Value::Null)
+}
+
 /// Whether `params` names a host path or folder at its own top level
 fn names_host_path(params: &Value) -> bool {
     HOST_PATH_KEYS.iter().any(|key| params.get(key).is_some_and(|value| !value.is_null()))
@@ -272,5 +282,14 @@ mod tests {
             .map(|c| c.id)
             .collect();
         assert!(open.is_empty(), "path-taking commands need an automation policy: {open:?}");
+    }
+}
+
+
+/// Freehold: whether a stored mesh file is beside a project, for an agent's open (never outside the read root).
+impl AuthorizedWorkspace {
+    pub fn is_file(&self, path: &str) -> bool {
+        let Ok(rel) = relative_path(path) else { return false };
+        self.read.as_ref().is_some_and(|root| root.metadata(&rel).is_ok_and(|m| m.is_file()))
     }
 }
