@@ -14,7 +14,7 @@ repository = "https://github.com/storytold/texturecraft"
 [workspace.dependencies]
 # Remade With Rust: pure-Rust allocator (a double free aborts instead of handing one block to
 # two owners). Each program declares it once, in apps/*/src/main.rs; libraries never do.
-rusty_alloc-api = "2.2.7"
+rusty_alloc-api = "2.6.0"
 # internal
 texturecraft-core = { path = "crates/core" }
 texturecraft-texel = { path = "crates/texel" }
