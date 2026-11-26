@@ -241,7 +241,7 @@ fn brush_presets_apply_save_and_load() {
     assert!((b["size"].as_f64().unwrap() - 30.0).abs() < 1e-3, "presets keep the size");
     assert!(execute(&mut s, "tool.stroke", &json!({"points": [[160, 200], [240, 200]]})).unwrap()["stamps"].as_u64().unwrap() > 0);
     // Saved and loaded back onto another brush, the stroke returns and the size stays.
-    let path = std::env::temp_dir().join(format!("tc-brush-{}.tcbrush", std::process::id()));
+    let path = std::env::temp_dir().join(format!("tc-brush-{}.free-texture-brush", std::process::id()));
     let path = path.to_str().unwrap();
     execute(&mut s, "brush.preset.save", &json!({"path": path})).unwrap();
     execute(&mut s, "brush.preset.apply", &json!({"preset": "basic_soft"})).unwrap();

@@ -17,7 +17,7 @@ use crate::TextureCraftApp;
 use crate::i18n::{tr, trf};
 
 /// What File › Open accepts: projects and meshes.
-pub const OPEN_EXTS: &[&str] = &[PROJECT_EXT, "glb", "gltf", "fbx", "dae", "usd", "usda", "usdc", "usdz", "abc", "obj", "ply", "stl"];
+pub const OPEN_EXTS: &[&str] = &[PROJECT_EXT, texturecraft_engine::core::OLD_PROJECT_EXT, "glb", "gltf", "fbx", "dae", "usd", "usda", "usdc", "usdz", "abc", "obj", "ply", "stl"];
 
 /// Images File › Import resources accepts.
 pub const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "tga", "tif", "tiff", "bmp", "webp", "exr", "hdr"];
@@ -27,7 +27,7 @@ pub const ENV_EXTS: &[&str] = &["hdr", "exr"];
 
 /// Materials File › Import material adds as layers: smart materials, MaterialCraft portable
 /// materials and MaterialCraft packages.
-pub const MATERIAL_EXTS: &[&str] = &["tcmat", "mcmat", "mcraft"];
+pub const MATERIAL_EXTS: &[&str] = &[texturecraft_engine::material_lib::SMART_MATERIAL_EXT, texturecraft_engine::material_lib::OLD_SMART_MATERIAL_EXT, "mcmat", "free-material", "mcraft"];
 
 /// Texture size of a project made from an opened mesh (smaller on the single-threaded web).
 const MESH_RESOLUTION: u32 = if cfg!(target_arch = "wasm32") { 1024 } else { 2048 };
@@ -140,7 +140,7 @@ pub fn load(app: &mut TextureCraftApp, name: &str, bytes: Vec<u8>) {
         return;
     }
     let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Untitled");
-    let next = if ext == PROJECT_EXT { Session::from_project_bytes(&bytes) } else { Session::from_mesh_bytes(name, &bytes, MESH_RESOLUTION, stem) };
+    let next = if texturecraft_engine::core::is_project_ext(&ext) { Session::from_project_bytes(&bytes) } else { Session::from_mesh_bytes(name, &bytes, MESH_RESOLUTION, stem) };
     match next {
         Ok(next) => {
             app.session.switch_to(next);

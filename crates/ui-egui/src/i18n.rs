@@ -295,7 +295,7 @@ mod tests",
         set_language("xx");
         assert_eq!(current().code, "en");
         assert_eq!(tr("Layers"), "Layers");
-        assert_eq!(trf("Saved {path}", &[("path", &"a.tcraft")]), "Saved a.tcraft");
+        assert_eq!(trf("Saved {path}", &[("path", &"a.free-texture")]), "Saved a.free-texture");
         assert_eq!(trf("{a} of {b} {c}", &[("a", &1), ("b", &2)]), "1 of 2 {c}");
         assert_eq!(trf("{unclosed", &[]), "{unclosed");
         for (locale, code) in

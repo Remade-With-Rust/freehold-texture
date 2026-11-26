@@ -26,23 +26,23 @@ pub fn start(port: u16, ctx: egui::Context) -> Receiver<ControlRequest> {
     let listener = match TcpListener::bind(("127.0.0.1", port)) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("texturecraft: control server failed to bind 127.0.0.1:{port}: {e}");
+            eprintln!("freehold-texture: control server failed to bind 127.0.0.1:{port}: {e}");
             return rx;
         }
     };
     // After binding, so an app that cannot listen never replaces another server's token.
     let token = match server_token(port) {
         Ok((token, Some(path))) => {
-            eprintln!("texturecraft: control token written to {}", path.display());
+            eprintln!("freehold-texture: control token written to {}", path.display());
             token
         }
         Ok((token, None)) => token,
         Err(e) => {
-            eprintln!("texturecraft: control server disabled: {e}");
+            eprintln!("freehold-texture: control server disabled: {e}");
             return rx;
         }
     };
-    eprintln!("texturecraft: control server listening on 127.0.0.1:{port}");
+    eprintln!("freehold-texture: control server listening on 127.0.0.1:{port}");
     std::thread::spawn(move || accept(listener, &token, &tx, &ctx));
     rx
 }

@@ -6,7 +6,7 @@ use std::process::{Command, Output};
 use serde_json::Value;
 
 fn cli(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_texturecraft-cli")).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_freehold-texture-cli")).args(args).output().unwrap()
 }
 
 fn ok(args: &[&str]) -> String {
@@ -33,13 +33,13 @@ fn p(path: &Path) -> &str {
 #[test]
 fn version_and_usage_errors() {
     let v = ok(&["--version"]);
-    assert!(v.starts_with("TextureCraft "), "{v}");
+    assert!(v.starts_with("Freehold Texture "), "{v}");
     assert_eq!(v.lines().count(), 1);
-    assert!(ok(&["--help"]).contains("texturecraft-cli mcp"));
+    assert!(ok(&["--help"]).contains("freehold-texture-cli mcp"));
     assert_eq!(cli(&[]).status.code(), Some(2));
     assert_eq!(cli(&["frobnicate"]).status.code(), Some(2));
     assert_eq!(cli(&["info", "--bogus"]).status.code(), Some(2));
-    let o = cli(&["info", "does/not/exist.tcraft"]);
+    let o = cli(&["info", "does/not/exist.free-texture"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&o.stderr).contains("error"));
     assert_eq!(cli(&["run", "builtin:nope", "layer.add.fill"]).status.code(), Some(1));
@@ -50,14 +50,14 @@ fn version_and_usage_errors() {
 #[test]
 fn new_info_run_bake_export_batch() {
     let d = tmp("flow");
-    let a = d.join("a.tcraft");
+    let a = d.join("a.free-texture");
     ok(&["new", "builtin:cube", p(&a), "--resolution", "128"]);
     let info = json(&["info", p(&a)]);
     assert_eq!(info["kind"], "project");
     assert_eq!(info["textureSets"][0]["resolution"], 128);
     assert!(info["mesh"]["triangles"].as_u64().unwrap() >= 12);
 
-    let b = d.join("b.tcraft");
+    let b = d.join("b.free-texture");
     let r = json(&["run", p(&a), "layer.add.fill", r#"{"color":[1,0,0],"roughness":0.3}"#, "-o", p(&b)]);
     assert!(r["layer"].is_u64(), "{r}");
     assert_eq!(json(&["info", p(&b)])["layers"][0]["kind"], "fill");
@@ -74,7 +74,7 @@ fn new_info_run_bake_export_batch() {
     }
 
     let script = d.join("script.json");
-    let c = d.join("c.tcraft");
+    let c = d.join("c.free-texture");
     let body = serde_json::json!({"open": p(&b), "steps": [{"id": "layer.add.paint", "params": {"name": "Scripted"}}], "save": p(&c)});
     std::fs::write(&script, body.to_string()).unwrap();
     assert_eq!(json(&["batch", p(&script)])["completed"], 1);
@@ -101,17 +101,17 @@ fn info_on_a_mesh_reports_uvs() {
 fn serve_takes_the_automation_root_spelling_too() {
     use std::io::Write as _;
     let d = tmp("automation-root");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_texturecraft-cli"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_freehold-texture-cli"))
         .args(["serve", "--automation-write-root", p(&d)])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.take().unwrap().write_all(b"{\"id\":1,\"method\":\"project.save\",\"params\":{\"path\":\"a.tcraft\"}}\n").unwrap();
+    child.stdin.take().unwrap().write_all(b"{\"id\":1,\"method\":\"project.save\",\"params\":{\"path\":\"a.free-texture\"}}\n").unwrap();
     let out = child.wait_with_output().unwrap();
     let reply: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(reply["ok"], true, "{reply}");
-    assert!(d.join("a.tcraft").is_file());
+    assert!(d.join("a.free-texture").is_file());
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -157,7 +157,7 @@ fn path_traced_render_needs_no_gpu() {
         assert!(lum(48, 28) > lum(1, 1) + 60);
     }
     // --camera looks through a camera saved in the project; an unknown name is an error.
-    let proj = d.join("cams.tcraft");
+    let proj = d.join("cams.free-texture");
     ok(&["run", "builtin:cube", "camera.set", r#"{"yaw": 80, "distance": 9}"#, "-o", p(&proj)]);
     ok(&["run", p(&proj), "camera.add", r#"{"name": "Side"}"#, "-o", p(&proj)]);
     ok(&["render", p(&proj), p(&out), "--size", "48x32", "--camera", "Side", "--samples", "2", "--cpu"]);

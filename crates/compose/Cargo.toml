@@ -1,6 +1,6 @@
 [package]
 name = "texturecraft-compose"
-description = "TextureCraft layer-stack compositor (CPU reference), patterns, UV padding, display conversion"
+description = "Freehold Texture layer-stack compositor (CPU reference), patterns, UV padding, display conversion"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

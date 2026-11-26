@@ -17,10 +17,12 @@ pub const MCMAT_EXT: &str = "mcmat";
 /// MaterialCraft's package extension.
 pub const MCRAFT_EXT: &str = "mcraft";
 const FORMAT: &str = "craft-material";
-const VERSION: u32 = 1;
+/// Freehold: the newest manifest version read. Freehold Material (like MaterialCraft) writes 2, with the same
+/// schema as 1; both are read.
+const VERSION: u32 = 2;
 /// Largest entry read (maps are at most 8192² × 16 bits, compressed).
 const MAX_ENTRY: u64 = 512 << 20;
-const KIND: &str = "MaterialCraft material";
+const KIND: &str = "Freehold Material material";
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -161,7 +163,8 @@ mod tests {
         assert_eq!(m.maps[0].0, "baseColor");
         assert_eq!(crate::decode_image(&m.maps[0].1).unwrap().width, 4);
         assert_eq!(m.source, b"pkg");
-        assert!(matches!(read_mcmat(&sample(2)), Err(FormatError::Unsupported(_))));
+        assert_eq!(read_mcmat(&sample(2)).unwrap().manifest.graph, "Brick_wall", "Freehold Material writes version 2");
+        assert!(matches!(read_mcmat(&sample(3)), Err(FormatError::Unsupported(_))));
         assert!(read_mcmat(b"junk").is_err());
     }
 

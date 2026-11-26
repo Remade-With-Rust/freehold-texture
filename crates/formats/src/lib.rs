@@ -71,7 +71,7 @@ pub enum FormatError {
     TooLarge(String),
     #[error("invalid: {0}")]
     Invalid(String),
-    #[error("this file was saved by a newer TextureCraft (format {found}; this version reads up to {supported})")]
+    #[error("this file was saved by a newer Freehold Texture (format {found}; this version reads up to {supported})")]
     NewerVersion { found: u32, supported: u32 },
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),

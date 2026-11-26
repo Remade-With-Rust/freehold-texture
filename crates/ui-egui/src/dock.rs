@@ -895,7 +895,7 @@ fn layer_context_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
     run(app, ui, tr("Flatten layer"), "layer.flatten", json!({"layer": lid}), !layer.is_group());
     #[cfg(not(target_arch = "wasm32"))]
     if ui.button(tr("Create smart material")).clicked() {
-        let file = crate::library_dir().join(format!("{}.tcmat", texturecraft_engine::formats::sanitize_resource_name(&layer.name)));
+        let file = crate::library_dir().join(format!("{}.free-texture-material", texturecraft_engine::formats::sanitize_resource_name(&layer.name)));
         if let Some(r) = app.run("material.save", json!({"layer": lid, "path": file.display().to_string(), "name": layer.name})) {
             let p = r.get("path").and_then(|p| p.as_str()).unwrap_or_default().to_string();
             app.toast(trf("Smart material saved to {path}", &[("path", &p)]), false);
@@ -1787,7 +1787,7 @@ fn fill_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
 fn link_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: LayerId, link: &MaterialLink) {
     let tk = Tokens::get(ui.ctx());
     let base = json!({"layer": layer.0, "cook": false});
-    ui.label(caption(tr("MaterialCraft material")));
+    ui.label(caption(tr("Freehold Material material")));
     ui.horizontal(|ui| {
         ui.label(RichText::new(&link.name).strong());
         ui.label(RichText::new(trf("Cooked at {size} px", &[("size", &link.size)])).size(10.0).color(tk.text_dim));
@@ -1820,14 +1820,16 @@ fn link_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: LayerId, link:
         }
     });
     if !editable {
-        ui.label(RichText::new(tr("Parameters change in the desktop app, with MaterialCraft installed")).size(10.0).color(tk.text_dim));
+        ui.label(RichText::new(tr("Parameters change in the desktop app, with Freehold Material installed")).size(10.0).color(tk.text_dim));
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::freehold_link::switch(app, ui);
     #[cfg(not(target_arch = "wasm32"))]
     ui.horizontal(|ui| {
         if ui.button(tr("Re-cook")).clicked() {
             app.cook_link(layer);
         }
-        if ui.button(tr("Open in MaterialCraft")).clicked() {
+        if ui.button(tr("Open in Freehold Material")).clicked() {
             let path = std::env::temp_dir().join(format!("{}.mcraft", texturecraft_engine::formats::export::sanitize_file_stem(&link.name)));
             let opened = app
                 .session
@@ -1835,7 +1837,7 @@ fn link_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: LayerId, link:
                 .and_then(|b| std::fs::write(&path, b.as_slice()).map_err(|e| texturecraft_engine::EngineError::Other(e.to_string())))
                 .and_then(|()| texturecraft_engine::link_cmds::open_in_materialcraft(&path));
             match opened {
-                Ok(()) => app.toast(tr("Opened in MaterialCraft: use File > Send to TextureCraft there to bring your changes back"), false),
+                Ok(()) => app.toast(tr("Opened in Freehold Material: use File > Send to Freehold Texture there to bring your changes back"), false),
                 Err(e) => app.toast(e.to_string(), true),
             }
         }

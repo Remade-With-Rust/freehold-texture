@@ -71,7 +71,13 @@ pub(crate) fn encode_png(w: u32, h: u32, rgba: Vec<u8>) -> Option<(u32, u32, Vec
     Some((w, h, png))
 }
 
+/// Freehold: everything the control channel asks runs as an agent's request, so it never starts Freehold
+/// Material (`texturecraft_engine::freehold`).
 pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Value {
+    texturecraft_engine::freehold::as_agent(|| handle_request(app, ctx, method, p))
+}
+
+fn handle_request(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Value {
     app.ui.prefs.apply_resource_limits();
     match method {
         "ping" => ok(json!("pong")),

@@ -162,13 +162,18 @@ impl Headless {
 
     /// Open a `.tcraft` project or a mesh file (a new project at 2048).
     pub fn open(&mut self, path: &str) -> Result<Value, AutomationError> {
-        if ext_of(path) != PROJECT_EXT {
+        if !texturecraft_engine::core::is_project_ext(&ext_of(path)) {
             return self.import_mesh(path, None, None);
         }
         let mut next = Session::from_project_bytes(&self.read(path)?)?;
         next.path = Some(path.to_string());
         next.modified = false;
-        Ok(self.replace(next))
+        let mesh_file = self.find_mesh_file(&mut next, path);
+        let mut reply = self.replace(next);
+        if let Some(o) = reply.as_object_mut() {
+            o.insert("meshFile".into(), mesh_file);
+        }
+        Ok(reply)
     }
 
     /// A new project from a mesh file: one texture set per material.
@@ -250,11 +255,11 @@ impl Headless {
     /// Save as `.tcraft` to `path`, or to the project's own file.
     pub fn save(&mut self, path: Option<&str>) -> Result<Value, AutomationError> {
         let target = match path.or(self.session.path.as_deref()) {
-            Some(p) if ext_of(p) == PROJECT_EXT => p.to_string(),
+            Some(p) if texturecraft_engine::core::is_project_ext(&ext_of(p)) => p.to_string(),
             Some(p) => format!("{p}.{PROJECT_EXT}"),
             None => return Err(bad("the project has no file yet: give `path`")),
         };
-        self.write(&target, &self.session.to_project_bytes()?)?;
+        self.write(&target, &self.freehold_project_bytes(&target)?)?;
         self.session.path = Some(target.clone());
         self.session.modified = false;
         Ok(json!({ "path": target }))
@@ -376,3 +381,31 @@ pub fn batch_reply(results: Vec<Value>, failed: Option<(usize, &str, String)>) -
         "failed": failed.map(|(index, id, error)| json!({ "index": index, "id": id, "error": error })),
     })
 }
+
+
+/// Freehold: the mesh file a project names (no absolute paths in saved projects:
+/// `texturecraft_engine::freehold_paths`). Nobody is asked here.
+impl Headless {
+    /// The command line's own `run` and `batch` find it as the app does (beside the project, then this PC's link
+    /// cache). An agent channel only learns whether the stored name is beside the project in its workspace.
+    fn find_mesh_file(&self, next: &mut Session, path: &str) -> Value {
+        if self.trusted() {
+            texturecraft_engine::freehold_paths::resolve_mesh(next, path);
+            return texturecraft_engine::freehold_paths::mesh_file_json(next);
+        }
+        texturecraft_engine::freehold_paths::check_mesh_for_agent(next, path, |file| match &self.fs {
+            Filesystem::Workspace(w) => w.is_file(file),
+            _ => false,
+        })
+    }
+
+    /// A save at `target`: the command line's relative to `target` and cached; an agent's by file name only.
+    fn freehold_project_bytes(&self, target: &str) -> Result<Vec<u8>, AutomationError> {
+        let trusted = self.trusted();
+        Ok(texturecraft_engine::freehold_paths::project_bytes_for(&self.session, trusted.then_some(target), trusted)?)
+    }
+}
+
+#[cfg(test)]
+#[path = "freehold_mesh_tests.rs"]
+mod freehold_mesh_tests;

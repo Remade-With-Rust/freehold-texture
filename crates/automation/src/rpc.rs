@@ -115,7 +115,7 @@ impl Headless {
                 Ok(json!({ "width": r.width, "height": r.height, "by": r.by, "png": base64::engine::general_purpose::STANDARD.encode(r.png) }))
             }
             m if m.starts_with("ui.") || m == "viewport.screenshot" => {
-                Err(bad(format!("`{m}` needs the running app (texturecraft --control <port>); headless renders use `render`")))
+                Err(bad(format!("`{m}` needs the running app (freehold-texture --control <port>); headless renders use `render`")))
             }
             other => Err(bad(format!("unknown method `{other}` (see `methods`)"))),
         }
@@ -251,7 +251,7 @@ mod tests {
             "not json\n",
             r#"{"id":4,"method":"command.run","params":{"id":"file.open","params":{"path":"/etc/passwd"}}}"#,
             "\n",
-            r#"{"id":5,"method":"project.open","params":{"path":"x.tcraft"}}"#,
+            r#"{"id":5,"method":"project.open","params":{"path":"x.free-texture"}}"#,
             "\n",
             r#"{"id":6,"method":"command.batch","params":{"steps":[{"id":"layer.add.paint"},{"id":"nope"},{"id":"layer.add.paint"}]}}"#,
             "\n",

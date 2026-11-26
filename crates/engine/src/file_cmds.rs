@@ -23,8 +23,8 @@ pub fn specs() -> Vec<CommandSpec> {
             always,
             new_from_mesh
         ),
-        cmd!("file.open", "Open...", ["File"], Some("Ctrl+O"), "{path: .tcraft project or mesh file}", always, open),
-        cmd!("file.save", "Save", ["File"], Some("Ctrl+S"), "{path?: .tcraft (default: the project's own file)}", always, save),
+        cmd!("file.open", "Open...", ["File"], Some("Ctrl+O"), "{path: .free-texture project or mesh file}", always, open),
+        cmd!("file.save", "Save", ["File"], Some("Ctrl+S"), "{path?: .free-texture (default: the project's own file)}", always, save),
         cmd!("file.saveAs", "Save as...", ["File"], Some("Ctrl+Shift+S"), "{path}", always, save_as),
         cmd!("file.saveCopy", "Save a copy...", ["File"], None, "{path}", always, save_copy),
         cmd!("file.close", "Close", ["File"], Some("Ctrl+F4"), "{}", always, close),
@@ -208,7 +208,7 @@ impl Session {
 
         let (high_poly, cage) = self.saved_bake_meshes();
         ProjectFile {
-            project: self.doc.project.clone(),
+            project: crate::freehold_paths::for_file(&self.doc.project, self.path.as_deref()),
             pixels,
             baked: self.doc.baked.clone(),
             mesh: self.mesh_source.clone(),
@@ -345,11 +345,12 @@ mod native {
     /// Open a project or a mesh file.
     pub fn open_path(path: &str) -> Result<Session> {
         let p = Path::new(path);
-        if ext_of(path) == PROJECT_EXT {
+        if texturecraft_core::is_project_ext(&ext_of(path)) {
             let pf = texturecraft_formats::load_project(p).map_err(fe)?;
             let mut s = Session::from_project_file(pf)?;
             s.path = Some(path.to_string());
             s.modified = false;
+            crate::freehold_paths::resolve_mesh(&mut s, path);
             Ok(s)
         } else {
             let f = read_mesh("file.open", path)?;
@@ -361,8 +362,8 @@ mod native {
     }
 
     pub fn save_to(s: &mut Session, path: &str, adopt: bool) -> Result<Value> {
-        let path = if ext_of(path) == PROJECT_EXT { path.to_string() } else { format!("{path}.{PROJECT_EXT}") };
-        texturecraft_formats::save_project(Path::new(&path), &s.project_file()).map_err(fe)?;
+        let path = if texturecraft_core::is_project_ext(&ext_of(path)) { path.to_string() } else { format!("{path}.{PROJECT_EXT}") };
+        texturecraft_formats::save_project(Path::new(&path), &crate::freehold_paths::project_file_for(s, Some(&path), true)).map_err(fe)?;
         if adopt {
             s.path = Some(path.clone());
             s.modified = false;
@@ -399,14 +400,14 @@ fn open(s: &mut Session, p: &Value) -> Result<Value> {
     let path = native::path_param(p, "path", "file.open")?;
     let next = native::open_path(path)?;
     s.switch_to(next);
-    Ok(crate::inspect::session(s))
+    Ok(crate::freehold_paths::with_mesh_file(crate::inspect::session(s), s))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn save(s: &mut Session, p: &Value) -> Result<Value> {
     let path = match strp(p, "path") {
         Some(x) => x.to_string(),
-        None => s.path.clone().ok_or_else(|| bad("file.save", "the project has no file yet: give `path` (Save as)"))?,
+        None => texturecraft_core::save_path_for(&s.path.clone().ok_or_else(|| bad("file.save", "the project has no file yet: give `path` (Save as)"))?),
     };
     native::save_to(s, &path, true)
 }
@@ -433,7 +434,7 @@ fn reimport(s: &mut Session, p: &Value) -> Result<Value> {
     let file = path.map(|path| native::read_mesh("file.reimportMesh", path)).transpose()?;
     let reply = s.reimport_mesh(file, crate::commands::boolp(p, "preserveStrokes").unwrap_or(false))?;
     if let Some(path) = path {
-        s.doc.project.mesh_path = native::absolute(path);
+        crate::freehold_paths::set_mesh_path(s, &native::absolute(path));
     }
     Ok(reply)
 }
@@ -442,7 +443,7 @@ fn reimport(s: &mut Session, p: &Value) -> Result<Value> {
 impl Session {
     /// The file the mesh was imported from, when it is still there: what Reimport mesh reads again.
     pub fn remembered_mesh_path(&self) -> Option<&str> {
-        Some(self.doc.project.mesh_path.as_str()).filter(|m| !m.is_empty() && std::path::Path::new(m).is_file())
+        Some(self.doc.project.mesh_path.as_str()).filter(|m| !m.is_empty() && std::path::Path::new(m).is_absolute() && std::path::Path::new(m).is_file())
     }
 
     /// Replace the mesh with `file` (or re-read the project's own copy) and keep the project:
@@ -662,7 +663,11 @@ f 1/1 2/2 3/3
         assert_eq!(low(&s), 0.0);
         // Edit the file, save the project, reopen it, then reimport with no path.
         std::fs::write(&file, obj(0.5)).unwrap();
-        let mut reopened = Session::from_project_bytes(&s.to_project_bytes().unwrap()).unwrap();
+        // Freehold: saved beside the mesh file, the project stores `tri.obj` and finds it there again on open
+        // (no absolute paths in saved projects).
+        let project = dir.join(format!("t.{}", texturecraft_core::PROJECT_EXT)).display().to_string();
+        crate::execute(&mut s, "file.saveAs", &json!({ "path": project })).unwrap();
+        let mut reopened = open_path(&project).unwrap();
         assert_eq!(low(&reopened), 0.0, "the project still holds the old copy");
         // A command without a path never reads the remembered host path (automation allows it).
         crate::execute(&mut reopened, "file.reimportMesh", &Value::Null).unwrap();

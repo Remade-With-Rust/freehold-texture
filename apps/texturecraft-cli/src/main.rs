@@ -14,43 +14,43 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Value, json};
 use texturecraft_automation::security::{client_token, server_token};
 use texturecraft_automation::{AuthorizedWorkspace, BridgeClient, Filesystem, Headless, RenderOptions, TexturecraftMcp, rpc};
-use texturecraft_engine::core::PROJECT_EXT;
 use texturecraft_engine::formats::{MeshReport, import_mesh, import_mesh_bytes, mesh_report};
 
 const USAGE: &str = "\
-texturecraft-cli: headless TextureCraft
+freehold-texture-cli: headless Freehold Texture
 
 USAGE:
-  texturecraft-cli --version
-  texturecraft-cli info <project.tcraft | mesh file | builtin:<id>>
+  freehold-texture-cli --version
+  freehold-texture-cli info <project.free-texture | mesh file | builtin:<id>>
       Texture sets, layers, triangles, materials and the UV report, as JSON.
-  texturecraft-cli commands [--filter <text>]
+  freehold-texture-cli commands [--filter <text>]
       List the engine commands (id, label, params).
-  texturecraft-cli run <input> <command-id> [params-json] [-o <out.tcraft>]
-      Run one command and print its JSON result; -o saves the project.
-  texturecraft-cli batch <script.json>
-      Run [{\"id\", \"params\"}, ...] or {\"open\": <input>, \"steps\": [...], \"save\": <out.tcraft>}.
-  texturecraft-cli bake <input> [-o <out.tcraft>] [--resolution <px>] [--maps <id,id,...>]
+  freehold-texture-cli run <input> <command-id> [params-json] [-o <out.free-texture>]
+      Run one command and print its JSON result; -o saves the project. --material-link lets a
+      linked material cook in Freehold Material (off without it).
+  freehold-texture-cli batch <script.json>
+      Run [{\"id\", \"params\"}, ...] or {\"open\": <input>, \"steps\": [...], \"save\": <out.free-texture>}.
+  freehold-texture-cli bake <input> [-o <out.free-texture>] [--resolution <px>] [--maps <id,id,...>]
       Bake mesh maps for every texture set (a project is saved in place without -o).
-  texturecraft-cli export <input> <dir> [--preset <name>] [--format <ext>] [--padding <mode>] [--size <px>]
+  freehold-texture-cli export <input> <dir> [--preset <name>] [--format <ext>] [--padding <mode>] [--size <px>]
       Export textures (default preset: Document channels + Normal + AO).
-  texturecraft-cli render <input> <out.png> [--size <W>x<H>] [--view 3d|2d] [--camera <name>] [--yaw <deg>]
+  freehold-texture-cli render <input> <out.png> [--size <W>x<H>] [--view 3d|2d] [--camera <name>] [--yaw <deg>]
                    [--pitch <deg>] [--samples <n>] [--bounces <n>] [--cpu]
       Render the viewport to PNG (needs a GPU or software adapter); --camera looks through a
       camera saved in the project (camera.add); --samples path traces it instead (Rendering
       mode), on the GPU when it has compute shaders, else (or with --cpu) on the CPU.
-  texturecraft-cli new <mesh file | builtin:<id>> <out.tcraft> [--resolution <px>] [--sample]
+  freehold-texture-cli new <mesh file | builtin:<id>> <out.free-texture> [--resolution <px>] [--sample]
       New project; --sample bakes and applies a smart material to every texture set. The
       sample's mesh maps are baked at the resolution up to 1024 px (most of the file's size),
       so a 2048 sample project is as large as a 1024 one.
-  texturecraft-cli mcp [--bridge <port>] [--token <token>] [--read-root <dir>] [--write-root <dir>]
+  freehold-texture-cli mcp [--bridge <port>] [--token <token>] [--read-root <dir>] [--write-root <dir>]
       MCP server on stdio: headless (file access only below the roots), or bridged to
-      `texturecraft --control <port>`. --automation-read-root / --automation-write-root are
+      `freehold-texture --control <port>`. --automation-read-root / --automation-write-root are
       the same as --read-root / --write-root (mcp and serve).
-  texturecraft-cli serve [--port <port>] [--read-root <dir>] [--write-root <dir>]
+  freehold-texture-cli serve [--port <port>] [--read-root <dir>] [--write-root <dir>]
       JSON lines ({\"id\",\"method\",\"params\"}) on stdio, or on 127.0.0.1:<port> with a token.
 
-<input> is a .tcraft project, a mesh file (.glb .gltf .fbx .dae .usd .usda .usdc .usdz .abc .obj .ply .stl)
+<input> is a .free-texture project, a mesh file (.glb .gltf .fbx .dae .usd .usda .usdc .usdz .abc .obj .ply .stl)
 or builtin:<id> (material_ball, sphere, cube, rounded_cube, cylinder, torus, plane, crate, udim_plane).
 See docs/control-protocol.md.
 ";
@@ -59,8 +59,8 @@ See docs/control-protocol.md.
 const SUBCOMMANDS: &[(&str, &[&str], &[&str])] = &[
     ("info", &[], &[]),
     ("commands", &["--filter"], &[]),
-    ("run", &["-o"], &[]),
-    ("batch", &[], &[]),
+    ("run", &["-o"], &["--material-link"]),
+    ("batch", &[], &["--material-link"]),
     ("bake", &["-o", "--resolution", "--maps"], &[]),
     ("export", &["--preset", "--format", "--padding", "--size"], &[]),
     ("render", &["--size", "--view", "--camera", "--yaw", "--pitch", "--samples", "--bounces"], &["--cpu"]),
@@ -119,13 +119,14 @@ fn version() -> String {
     let short = sha.get(..7).unwrap_or(sha);
     let date = env!("TEXTURECRAFT_BUILD_DATE");
     match (short.is_empty(), date.is_empty()) {
-        (true, true) => format!("TextureCraft {}", texturecraft_engine::VERSION),
-        (true, false) => format!("TextureCraft {} ({date})", texturecraft_engine::VERSION),
-        _ => format!("TextureCraft {} ({short} {date})", texturecraft_engine::VERSION),
+        (true, true) => format!("Freehold Texture {}", texturecraft_engine::VERSION),
+        (true, false) => format!("Freehold Texture {} ({date})", texturecraft_engine::VERSION),
+        _ => format!("Freehold Texture {} ({short} {date})", texturecraft_engine::VERSION),
     }
 }
 
 fn main() {
+    texturecraft_engine::freehold::start_with_material_link_off();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let code = match args.first().map(String::as_str) {
         None => {
@@ -142,7 +143,7 @@ fn main() {
         }
         Some(cmd) => match SUBCOMMANDS.iter().find(|(n, _, _)| *n == cmd) {
             None => {
-                eprintln!("texturecraft-cli: unknown command `{cmd}`\n\n{USAGE}");
+                eprintln!("freehold-texture-cli: unknown command `{cmd}`\n\n{USAGE}");
                 2
             }
             Some(_) if args.iter().any(|a| a == "--help" || a == "-h") => {
@@ -151,13 +152,13 @@ fn main() {
             }
             Some((name, values, bare)) => match parse(values, bare, args.get(1..).unwrap_or_default()) {
                 Err(e) => {
-                    eprintln!("texturecraft-cli {name}: {e}\n\n{USAGE}");
+                    eprintln!("freehold-texture-cli {name}: {e}\n\n{USAGE}");
                     2
                 }
                 Ok(a) => match dispatch(name, &a) {
                     Ok(()) => 0,
                     Err(e) => {
-                        eprintln!("texturecraft-cli {name}: error: {e}");
+                        eprintln!("freehold-texture-cli {name}: error: {e}");
                         1
                     }
                 },
@@ -173,14 +174,26 @@ fn dispatch(name: &str, a: &Args) -> R {
     match name {
         "info" => info(a),
         "commands" => commands(a),
-        "run" => run(a),
-        "batch" => batch(a),
+        "run" => {
+            texturecraft_engine::freehold::set_material_link(a.has("--material-link"));
+            run(a)
+        }
+        "batch" => {
+            texturecraft_engine::freehold::set_material_link(a.has("--material-link"));
+            batch(a)
+        }
         "bake" => bake(a),
         "export" => export(a),
         "render" => render(a),
         "new" => new(a),
-        "mcp" => mcp(a),
-        "serve" => serve(a),
+        "mcp" => {
+            texturecraft_engine::freehold::set_agent_channel(true);
+            mcp(a)
+        }
+        "serve" => {
+            texturecraft_engine::freehold::set_agent_channel(true);
+            serve(a)
+        }
         other => Err(format!("unknown command `{other}`")),
     }
 }
@@ -195,7 +208,7 @@ fn print_json(v: &Value) -> R {
 }
 
 fn is_project(path: &str) -> bool {
-    Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case(PROJECT_EXT))
+    Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(texturecraft_engine::core::is_project_ext)
 }
 
 /// A trusted local session on `input`: a project, a mesh file or `builtin:<id>`.
@@ -296,7 +309,7 @@ fn batch(a: &Args) -> R {
 
 fn bake(a: &Args) -> R {
     let input = a.pos(0, "<input>")?;
-    let out = a.get("-o").or(is_project(input).then_some(input)).ok_or("give -o <out.tcraft> to save the baked project")?;
+    let out = a.get("-o").or(is_project(input).then_some(input)).ok_or("give -o <out.free-texture> to save the baked project")?;
     let mut p = json!({"ts": "all"});
     if let Some(r) = a.num::<u32>("--resolution")? {
         p["resolution"] = json!(r);
@@ -364,7 +377,7 @@ fn render(a: &Args) -> R {
 }
 
 fn new(a: &Args) -> R {
-    let (input, out) = (a.pos(0, "<mesh | builtin:id>")?, a.pos(1, "<out.tcraft>")?);
+    let (input, out) = (a.pos(0, "<mesh | builtin:id>")?, a.pos(1, "<out.free-texture>")?);
     if is_project(input) {
         return Err(format!("{input} is already a project"));
     }
@@ -420,8 +433,8 @@ fn serve(a: &Args) -> R {
             let addr = listener.local_addr().map_err(s)?;
             let (token, file) = server_token(addr.port()).map_err(s)?;
             match file {
-                Some(f) => eprintln!("texturecraft-cli: serving on {addr}; token in {}", f.display()),
-                None => eprintln!("texturecraft-cli: serving on {addr}; token from TEXTURECRAFT_CONTROL_TOKEN"),
+                Some(f) => eprintln!("freehold-texture-cli: serving on {addr}; token in {}", f.display()),
+                None => eprintln!("freehold-texture-cli: serving on {addr}; token from TEXTURECRAFT_CONTROL_TOKEN"),
             }
             rpc::serve_listener(listener, h, token).map_err(s)
         }

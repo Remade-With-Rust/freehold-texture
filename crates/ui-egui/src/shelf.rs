@@ -349,7 +349,7 @@ fn library(app: &mut TextureCraftApp, ui: &mut Ui, filter: &str) {
     let tk = Tokens::get(ui.ctx());
     if app.library.is_none() {
         let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(crate::library_dir())
-            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "tcmat" || x == MCMAT_EXT)).collect())
+            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| texturecraft_engine::freehold::is_smart_material_ext(x) || x == MCMAT_EXT)).collect())
             .unwrap_or_default();
         files.sort();
         app.library = Some(files);
@@ -459,7 +459,7 @@ fn my_brushes(app: &mut TextureCraftApp, ui: &mut Ui, filter: &str) {
     let dir = crate::user_dir("brushes");
     if app.brushes.is_none() {
         let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)
-            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == BRUSH_EXT)).collect())
+            .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(texturecraft_engine::freehold::is_brush_ext)).collect())
             .unwrap_or_default();
         files.sort();
         app.brushes = Some(files);
